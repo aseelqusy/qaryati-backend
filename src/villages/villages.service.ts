@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VillageEntity } from './entities/village.entity';
 import { normalizeArabicText } from '../common/utils/arabic-normalizer.util';
+import { CreateVillageDto } from './dto/create-village.dto';
+import type { Point } from 'geojson';
 
 @Injectable()
 export class VillagesService {
@@ -11,7 +13,25 @@ export class VillagesService {
     private readonly villageRepository: Repository<VillageEntity>,
   ) {}
 
-  // 1. Native SQL: Find nearby villages within radius using PostGIS ST_DWithin
+  // Create a new village with PostGIS location point
+  async create(createVillageDto: CreateVillageDto) {
+    const { latitude, longitude, ...rest } = createVillageDto;
+
+    const location: Point = {
+      type: 'Point',
+      coordinates: [longitude, latitude], // GeoJSON order MUST be [longitude, latitude]
+    };
+
+    const village = this.villageRepository.create({
+      ...rest,
+      normalizedName: normalizeArabicText(createVillageDto.nameAr),
+      location,
+    });
+
+    return this.villageRepository.save(village);
+  }
+
+  // Find nearby villages using PostGIS ST_DWithin
   async findNearbyVillages(lat: number, lng: number, radiusKm: number) {
     const radiusMeters = radiusKm * 1000;
 
@@ -36,7 +56,7 @@ export class VillagesService {
       .getRawAndEntities();
   }
 
-  // 2. Native SQL: Search by Arabic name using pg_trgm similarity
+  // Search by Arabic name using pg_trgm similarity
   async searchVillagesByName(query: string) {
     const normalizedQuery = normalizeArabicText(query);
 
