@@ -14,7 +14,7 @@ import { VillagesModule } from './villages/villages.module';
       password: 'secretpassword',
       database: 'qaryati_db',
       autoLoadEntities: true,
-      synchronize: true, // Development mode schema sync
+      synchronize: false, // Development mode schema sync
     }),
     VillagesModule,
   ],
