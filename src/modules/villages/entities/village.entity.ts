@@ -4,7 +4,7 @@ import {
   Index,
   VersionColumn,
 } from 'typeorm';
-import { BaseEntity } from '../../common/entities/base.entity';
+import { BaseEntity } from '../../../common/entities/base.entity';
 import type { Point } from 'geojson';
 
 @Entity('villages')
