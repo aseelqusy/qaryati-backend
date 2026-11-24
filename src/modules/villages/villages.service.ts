@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VillageEntity } from './entities/village.entity';
-import { normalizeArabicText } from '../common/utils/arabic-normalizer.util';
+import { normalizeArabicText } from '../../common/utils/arabic-normalizer.util';
 import { CreateVillageDto } from './dto/create-village.dto';
 import type { Point } from 'geojson';
 
