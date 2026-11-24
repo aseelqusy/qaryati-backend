@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { VillageEntity } from '../villages/entities/village.entity';
+import { HistoryController } from './history.controller';
+import { HistoryService } from './history.service';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([VillageEntity])],
+  controllers: [HistoryController],
+  providers: [HistoryService],
+})
+export class HistoryModule {}

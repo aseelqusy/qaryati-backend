@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { VillagesModule } from './villages/villages.module';
+import { HistoryModule } from './history/history.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { VillagesModule } from './villages/villages.module';
       synchronize: false, // Development mode schema sync
     }),
     VillagesModule,
+    HistoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
