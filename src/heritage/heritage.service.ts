@@ -3,26 +3,35 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VillageEntity } from '../villages/entities/village.entity';
 import { LandmarksRepository } from './landmarks.repository';
-
+import { HeritageItemsRepository } from './heritage-items.repository';
 @Injectable()
 export class HeritageService {
   constructor(
     @InjectRepository(VillageEntity)
     private readonly villages: Repository<VillageEntity>,
     private readonly landmarks: LandmarksRepository,
+    private readonly heritageItems: HeritageItemsRepository,
   ) {}
 
   async listLandmarks(villageId: string) {
-    const villageExists = await this.villages
-      .createQueryBuilder('village')
-      .where('village.id = :villageId', { villageId })
-      .andWhere('village.deleted_at IS NULL')
-      .getExists();
+  await this.requireVillage(villageId);
+  return this.landmarks.findVerifiedByVillage(villageId);
+}
 
-    if (!villageExists) {
-      throw new NotFoundException('Village not found');
-    }
+async listHeritageItems(villageId: string) {
+  await this.requireVillage(villageId);
+  return this.heritageItems.findByVillage(villageId);
+}
 
-    return this.landmarks.findVerifiedByVillage(villageId);
+private async requireVillage(villageId: string): Promise<void> {
+  const villageExists = await this.villages
+    .createQueryBuilder('village')
+    .where('village.id = :villageId', { villageId })
+    .andWhere('village.deleted_at IS NULL')
+    .getExists();
+
+  if (!villageExists) {
+    throw new NotFoundException('Village not found');
   }
+}
 }
