@@ -1,4 +1,4 @@
-﻿
+
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { DataSource } from 'typeorm';
