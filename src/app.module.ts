@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { VillagesModule } from './villages/villages.module';
-import { HistoryModule } from './history/history.module';
 import { HeritageModule } from './heritage/heritage.module';
+import { HistoryModule } from './history/history.module';
+import { VillagesModule } from './modules/villages/villages.module';
 
 @Module({
   imports: [
@@ -13,10 +13,10 @@ import { HeritageModule } from './heritage/heritage.module';
       host: 'localhost',
       port: 5432,
       username: 'postgres',
-      password: 'secretpassword',
+      password: process.env.DB_PASSWORD ?? 'secretpassword',
       database: 'qaryati_db',
       autoLoadEntities: true,
-      synchronize: false, // Development mode schema sync
+      synchronize: false,
     }),
     VillagesModule,
     HistoryModule,

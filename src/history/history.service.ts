@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { VillageEntity } from '../villages/entities/village.entity';
+import { VillageEntity } from '../modules/villages/entities/village.entity';
 import { HistoricalEventsRepository } from './historical-events.repository';
 
 @Injectable()
@@ -14,6 +14,7 @@ export class HistoryService {
 
   async getOverview(villageId: string) {
     const village = await this.requireVillage(villageId);
+
     return {
       villageId: village.id,
       historyOverview: village.historyOverview ?? null,

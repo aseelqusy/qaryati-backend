@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { VillageEntity } from '../villages/entities/village.entity';
+import { VillageEntity } from '../modules/villages/entities/village.entity';
+import { HeritageItemsRepository } from './heritage-items.repository';
 import { HeritageController } from './heritage.controller';
 import { HeritageService } from './heritage.service';
-import { HeritageItemsRepository } from './heritage-items.repository';
 import { LandmarksRepository } from './landmarks.repository';
 
 @Module({
