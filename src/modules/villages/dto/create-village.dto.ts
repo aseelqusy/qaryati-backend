@@ -1,4 +1,12 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, Min, Max } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class CreateVillageDto {
   @IsString()
@@ -8,6 +16,14 @@ export class CreateVillageDto {
   @IsString()
   @IsNotEmpty()
   nameEn: string;
+
+  @IsOptional()
+  @IsUUID()
+  governorateId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  municipalityId?: string;
 
   @IsNumber()
   @Min(-90)
@@ -25,6 +41,7 @@ export class CreateVillageDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(0)
   areaKm2?: number;
 
   @IsOptional()

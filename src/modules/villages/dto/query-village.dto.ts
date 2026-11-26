@@ -1,5 +1,37 @@
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional, IsString, Max, Min, IsNotEmpty } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
+
+export class ListVillagesQueryDto {
+  @IsOptional()
+  @IsUUID()
+  governorateId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  municipalityId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
+}
 
 export class QueryNearbyDto {
   @Type(() => Number)
@@ -19,10 +51,24 @@ export class QueryNearbyDto {
   @Min(0.1)
   @Max(100)
   radiusKm: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
 }
 
 export class SearchVillageDto {
   @IsString()
   @IsNotEmpty()
   q: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number = 20;
 }
