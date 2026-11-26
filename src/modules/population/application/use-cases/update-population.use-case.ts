@@ -23,6 +23,11 @@ import {
   type SourceLookupPort,
 } from '../../domain/ports/source-lookup.port';
 
+import {
+  PopulationJumpWarningService,
+  type PopulationJumpWarning,
+} from '../services/population-jump-warning.service';
+
 export interface UpdatePopulationCommand {
   id: string;
   value?: number;
@@ -45,7 +50,10 @@ export class UpdatePopulationUseCase {
 
   async execute(
     command: UpdatePopulationCommand,
-  ): Promise<PopulationRecord> {
+  ): Promise<{
+  record: PopulationRecord;
+  warnings: PopulationJumpWarning[];
+}> {
 
     const record = await this.repository.findById(
       command.id,
@@ -107,7 +115,10 @@ export class UpdatePopulationUseCase {
       referenceYear === current.referenceYear &&
       sourceId === current.sourceId
     ) {
-      return record;
+      return {
+  record,
+  warnings: [],
+};
     }
 
     try {
@@ -147,7 +158,15 @@ export class UpdatePopulationUseCase {
         'Population record already exists for this village, year and source',
       );
     }
-
+const warnings =
+  await PopulationJumpWarningService.check(
+    this.repository,
+    this.sourceLookup,
+    current.villageId,
+    referenceYear,
+    value,
+    current.id,
+  );
     const updated = await this.repository.update(
       record,
       command.expectedVersion,
@@ -169,6 +188,8 @@ export class UpdatePopulationUseCase {
       );
     }
 
-    return saved;
-  }
+return {
+  record: saved,
+  warnings,
+};  }
 }

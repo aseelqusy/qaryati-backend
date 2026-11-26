@@ -15,6 +15,7 @@ import {
   PopulationRuleError,
 } from '../../domain/services/population.rules';
 
+
 import {
   POPULATION_REPOSITORY,
   type PopulationRepositoryPort,
@@ -29,6 +30,12 @@ import {
   SOURCE_LOOKUP,
   type SourceLookupPort,
 } from '../../domain/ports/source-lookup.port';
+
+import {
+  PopulationJumpWarningService,
+  type PopulationJumpWarning,
+} from '../services/population-jump-warning.service';
+
 
 export interface CreatePopulationCommand {
   villageId: string;
@@ -53,7 +60,10 @@ export class CreatePopulationUseCase {
 
   async execute(
     command: CreatePopulationCommand,
-  ): Promise<PopulationRecord> {
+  ): Promise<{
+  record: PopulationRecord;
+  warnings: PopulationJumpWarning[];
+}> {
     try {
       PopulationRules.validateValue(command.value);
 
@@ -115,6 +125,19 @@ export class CreatePopulationUseCase {
       command.createdBy,
     );
 
-    return this.repository.create(record);
-  }
+const warnings =
+  await PopulationJumpWarningService.check(
+    this.repository,
+    this.sourceLookup,
+    command.villageId,
+    command.referenceYear,
+    command.value,
+  );
+
+const saved = await this.repository.create(record);
+
+return {
+  record: saved,
+  warnings,
+};  }
 }
