@@ -25,6 +25,10 @@ import { RolesGuard } from '../modules/auth/guards/roles.guard';
 
 type Resource = 'landmarks' | 'heritage-items';
 type ReviewStatus = 'verified' | 'rejected';
+type LandmarkLocation = {
+  longitude: number;
+  latitude: number;
+};
 
 type HeritageRow = {
   id: string;
@@ -36,6 +40,7 @@ type HeritageRow = {
   category?: string;
   type?: string;
   status?: 'pending' | ReviewStatus;
+  location?: LandmarkLocation;
 };
 
 const resources = {
@@ -63,6 +68,9 @@ function readFields(
   const input = body as Record<string, unknown>;
   const { kindColumn } = resources[resource];
 const allowed = new Set(['name', 'description', 'sourceId', kindColumn]);
+  if (resource === 'landmarks') {
+    allowed.add('location');
+  }
   const keys = Object.keys(input);
 
   if (!keys.length || keys.some((key) => !allowed.has(key))) {
@@ -100,7 +108,38 @@ const allowed = new Set(['name', 'description', 'sourceId', kindColumn]);
     throw new BadRequestException('sourceId must be a UUID or null');
   }
 
-  return { name: name.trim(), kind: kind.trim(), description, sourceId };
+    let location: LandmarkLocation | null | undefined;
+
+  if ('location' in input) {
+    if (input.location === null) {
+      location = null;
+    } else {
+      const point = input.location;
+
+      if (!point || typeof point !== 'object' || Array.isArray(point)) {
+        throw new BadRequestException('location must be an object or null');
+      }
+
+      const { longitude, latitude } = point as Record<string, unknown>;
+
+      if (
+        typeof longitude !== 'number' ||
+        !Number.isFinite(longitude) ||
+        longitude < -180 ||
+        longitude > 180 ||
+        typeof latitude !== 'number' ||
+        !Number.isFinite(latitude) ||
+        latitude < -90 ||
+        latitude > 90
+      ) {
+        throw new BadRequestException('Invalid longitude or latitude');
+      }
+
+      location = { longitude, latitude };
+    }
+  }
+
+  return { name: name.trim(), kind: kind.trim(), description, sourceId, location };
 }
 
 @Injectable()
@@ -123,19 +162,34 @@ export class HeritageWriteService {
       await this.requireVillage(manager, villageId);
       await this.checkSource(manager, fields.sourceId);
 
+            const values: Array<string | number | null> = [
+        villageId,
+        fields.name,
+        fields.kind,
+        fields.description,
+        fields.sourceId,
+        actor.sub,
+      ];
+
+      const isLandmark = resource === 'landmarks';
+      if (isLandmark) {
+        values.push(
+          fields.location?.longitude ?? null,
+          fields.location?.latitude ?? null,
+        );
+      }
+
+      const locationColumn = isLandmark ? ', location' : '';
+      const locationValue = isLandmark
+        ? ', ST_SetSRID(ST_MakePoint($7, $8), 4326)::geography'
+        : '';
+
       const [saved] = await manager.query<HeritageRow[]>(
         `INSERT INTO ${table}
-           (village_id, name, ${kindColumn}, description, source_id, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6)
+           (village_id, name, ${kindColumn}, description, source_id, created_by${locationColumn})
+         VALUES ($1, $2, $3, $4, $5, $6${locationValue})
          RETURNING ${this.columns(resource)}`,
-        [
-          villageId,
-          fields.name,
-          fields.kind,
-          fields.description,
-          fields.sourceId,
-          actor.sub,
-        ],
+        values,
       );
 
       await this.record(manager, actor, table, 'create', null, saved);
@@ -161,15 +215,33 @@ export class HeritageWriteService {
       const fields = readFields(resource, body, previous);
       await this.checkSource(manager, fields.sourceId);
 
+            const values: Array<string | number | null> = [
+        id,
+        fields.name,
+        fields.kind,
+        fields.description,
+        fields.sourceId,
+      ];
+
       const resetStatus = resource === 'landmarks' ? ", status = 'pending'" : '';
+      let locationUpdate = '';
+
+      if (resource === 'landmarks' && fields.location !== undefined) {
+        values.push(
+          fields.location?.longitude ?? null,
+          fields.location?.latitude ?? null,
+        );
+        locationUpdate =
+          ', location = ST_SetSRID(ST_MakePoint($6, $7), 4326)::geography';
+      }
+
       await manager.query(
         `UPDATE ${table}
          SET name = $2, ${kindColumn} = $3, description = $4,
-             source_id = $5, updated_at = now()${resetStatus}
+             source_id = $5, updated_at = now()${resetStatus}${locationUpdate}
          WHERE id = $1`,
-        [id, fields.name, fields.kind, fields.description, fields.sourceId],
+        values,
       );
-
       const saved = await this.lockRecord(manager, resource, id);
       await this.record(manager, actor, table, 'update', previous, saved);
       return saved;
@@ -204,12 +276,18 @@ export class HeritageWriteService {
     });
   }
 
-  private columns(resource: Resource): string {
+    private columns(resource: Resource): string {
     const { kindColumn } = resources[resource];
-    const status = resource === 'landmarks' ? ', status' : '';
+    const landmarkColumns = resource === 'landmarks'
+      ? `, status, CASE WHEN location IS NULL THEN NULL ELSE
+           jsonb_build_object(
+             'longitude', ST_X(location::geometry),
+             'latitude', ST_Y(location::geometry)
+           ) END AS location`
+      : '';
 
     return `id, village_id AS "villageId", name, ${kindColumn}, description,
-            source_id AS "sourceId", created_by AS "createdBy"${status}`;
+            source_id AS "sourceId", created_by AS "createdBy"${landmarkColumns}`;
   }
 
   private async lockRecord(

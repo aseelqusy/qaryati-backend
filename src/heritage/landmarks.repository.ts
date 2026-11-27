@@ -7,7 +7,13 @@ export class LandmarksRepository {
 
   async findVerifiedByVillage(villageId: string) {
     return this.dataSource.query(
-      `SELECT id, name, category, description, source_id AS "sourceId"
+      `SELECT id, name, category, description, source_id AS "sourceId",
+              CASE WHEN location IS NULL THEN NULL ELSE
+                jsonb_build_object(
+                  'longitude', ST_X(location::geometry),
+                  'latitude', ST_Y(location::geometry)
+                )
+              END AS location
        FROM landmarks
        WHERE village_id = $1
          AND status = 'verified'
