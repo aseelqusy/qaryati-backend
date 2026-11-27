@@ -1,6 +1,7 @@
 
 import { Injectable } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 
 import {
   AuditRecord,
@@ -13,11 +14,29 @@ import { AuditRepository } from '../repositories/audit.repository';
 export class DatabaseAuditService extends AuditService {
   constructor(
     private readonly auditRepository: AuditRepository,
+    private readonly dataSource: DataSource,
   ) {
     super();
   }
 
   async record(
+    entry: AuditRecord,
+    manager?: EntityManager,
+  ): Promise<void> {
+    if (manager) {
+      await this.recordInTransaction(entry, manager);
+      return;
+    }
+
+    await this.dataSource.transaction(async (transactionManager) => {
+      await this.recordInTransaction(
+        entry,
+        transactionManager,
+      );
+    });
+  }
+
+  async recordInTransaction(
     entry: AuditRecord,
     manager: EntityManager,
   ): Promise<void> {

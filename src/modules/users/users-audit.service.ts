@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 
 import { DataSource } from 'typeorm';
-import { AuditService } from '../../common/audit/audit-service.port';
+
+import { DatabaseAuditService } from '../audit/services/database-audit.service';
 import { UserEntity } from './entities/user.entity';
 
 export interface AuditContext {
@@ -27,7 +28,7 @@ export interface AuditedUserResponse {
 export class UsersAuditService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly auditService: AuditService,
+    private readonly auditService: DatabaseAuditService,
   ) {}
 
   private toResponse(
@@ -65,24 +66,27 @@ export class UsersAuditService {
       });
 
       if (existing && existing.id !== id) {
-        throw new ConflictException(
-          'Email already in use',
-        );
+        throw new ConflictException('Email already in use');
       }
 
-      const before = { email: user.email };
+      const before = {
+        email: user.email,
+      };
 
       user.email = email;
+
       const updated = await repository.save(user);
 
-      await this.auditService.record(
+      await this.auditService.recordInTransaction(
         {
           userId: context.actorId,
           action: 'UPDATE_EMAIL',
           entity: 'users',
           entityId: id,
           before,
-          after: { email: updated.email },
+          after: {
+            email: updated.email,
+          },
           requestId: context.requestId,
         },
         manager,
@@ -109,19 +113,24 @@ export class UsersAuditService {
         throw new NotFoundException('User not found');
       }
 
-      const before = { role: user.role };
+      const before = {
+        role: user.role,
+      };
 
       user.role = role;
+
       const updated = await repository.save(user);
 
-      await this.auditService.record(
+      await this.auditService.recordInTransaction(
         {
           userId: context.actorId,
           action: 'UPDATE_ROLE',
           entity: 'users',
           entityId: id,
           before,
-          after: { role: updated.role },
+          after: {
+            role: updated.role,
+          },
           requestId: context.requestId,
         },
         manager,
@@ -148,19 +157,24 @@ export class UsersAuditService {
         throw new NotFoundException('User not found');
       }
 
-      const before = { isActive: user.isActive };
+      const before = {
+        isActive: user.isActive,
+      };
 
       user.isActive = isActive;
+
       const updated = await repository.save(user);
 
-      await this.auditService.record(
+      await this.auditService.recordInTransaction(
         {
           userId: context.actorId,
           action: 'UPDATE_STATUS',
           entity: 'users',
           entityId: id,
           before,
-          after: { isActive: updated.isActive },
+          after: {
+            isActive: updated.isActive,
+          },
           requestId: context.requestId,
         },
         manager,
@@ -194,7 +208,7 @@ export class UsersAuditService {
 
       await repository.softDelete(id);
 
-      await this.auditService.record(
+      await this.auditService.recordInTransaction(
         {
           userId: context.actorId,
           action: 'SOFT_DELETE',
