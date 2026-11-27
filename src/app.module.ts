@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { VillagesModule } from './modules/villages/villages.module';
 import { SourcesModule } from './modules/sources/sources.module';
+import { PopulationModule } from './modules/population/population.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { SourcesModule } from './modules/sources/sources.module';
     VillagesModule,
           VillagesModule,
       SourcesModule,
+      PopulationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
