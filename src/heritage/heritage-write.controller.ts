@@ -62,10 +62,10 @@ function readFields(
 
   const input = body as Record<string, unknown>;
   const { kindColumn } = resources[resource];
-  const allowed = ['name', 'description', 'sourceId', kindColumn];
+const allowed = new Set(['name', 'description', 'sourceId', kindColumn]);
   const keys = Object.keys(input);
 
-  if (!keys.length || keys.some((key) => !allowed.includes(key))) {
+  if (!keys.length || keys.some((key) => !allowed.has(key))) {
     throw new BadRequestException('Provide one or more valid heritage fields');
   }
 

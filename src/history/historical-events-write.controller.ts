@@ -49,10 +49,10 @@ function parseEventFields(body: unknown, previous?: EventRow): EventFields {
   }
 
   const input = body as Record<string, unknown>;
-  const allowed = ['title', 'description', 'eventYear', 'sourceId'];
+  const allowed = new Set(['title', 'description', 'eventYear', 'sourceId']);
   const keys = Object.keys(input);
 
-  if (keys.length === 0 || keys.some((key) => !allowed.includes(key))) {
+  if (keys.length === 0 || keys.some((key) => !allowed.has(key))) {
     throw new BadRequestException('Provide one or more valid event fields');
   }
 
