@@ -14,6 +14,10 @@ import { JwtTokenIssuer } from './infrastructure/jwt-token-issuer';
 import { TypeOrmUserRepository } from './infrastructure/typeorm-user.repository';
 import { RefreshTokenHasher } from './infrastructure/refresh-token-hasher';
 import { TypeOrmRefreshTokenRepository } from './infrastructure/typeorm-refresh-token.repository';
+import { JwtStrategy } from './infrastructure/jwt.strategy';
+
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './guards/roles.guard';
 
 import { LoginUseCase } from './application/login.use-case';
 import { RefreshTokenService } from './application/refresh-token.service';
@@ -44,6 +48,10 @@ import type { RefreshTokenRepositoryPort } from './domain/ports/refresh-token-re
   controllers: [AuthController],
 
   providers: [
+    JwtStrategy,
+    JwtAuthGuard,
+    RolesGuard,
+
     {
       provide: USER_REPOSITORY,
       useClass: TypeOrmUserRepository,
@@ -127,6 +135,8 @@ import type { RefreshTokenRepositoryPort } from './domain/ports/refresh-token-re
     LoginUseCase,
     RefreshTokenService,
     RefreshUseCase,
+    JwtAuthGuard,
+    RolesGuard,
   ],
 })
 export class AuthModule {}
