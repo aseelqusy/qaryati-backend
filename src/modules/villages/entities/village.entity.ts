@@ -6,6 +6,9 @@ import {
 } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import type { Point } from 'geojson';
+import { ManyToOne, JoinColumn } from 'typeorm'; // add ManyToOne, JoinColumn to your existing typeorm import
+import { GovernorateEntity } from './governorate.entity';
+import { MunicipalityEntity } from './municipality.entity';
 
 @Entity('villages')
 export class VillageEntity extends BaseEntity {
@@ -26,6 +29,14 @@ export class VillageEntity extends BaseEntity {
   @Column({ name: 'municipality_id', type: 'uuid', nullable: true })
   municipalityId?: string;
 
+  @ManyToOne(() => GovernorateEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'governorate_id' })
+  governorate?: GovernorateEntity;
+
+  @ManyToOne(() => MunicipalityEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'municipality_id' })
+  municipality?: MunicipalityEntity;
+  
   @Index('idx_villages_location_gist', { spatial: true })
   @Column({
     name: 'location',
