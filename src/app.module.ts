@@ -6,7 +6,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
-import { VillagesModule } from './villages/villages.module';
+import { VillagesModule } from './modules/villages/villages.module';
+import { SourcesModule } from './modules/sources/sources.module';
+import { PopulationModule } from './modules/population/population.module';
+
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -22,9 +25,13 @@ import { UsersModule } from './modules/users/users.module';
       useFactory: (configService: ConfigService) => ({
         type: 'postgres' as const,
 
-        host: configService.get<string>('DB_HOST') || 'localhost',
+        host:
+          configService.get<string>('DB_HOST') ||
+          'localhost',
 
-        port: Number(configService.get<string>('DB_PORT')) || 5432,
+        port:
+          Number(configService.get<string>('DB_PORT')) ||
+          5432,
 
         username:
           configService.get<string>('DB_USERNAME') ||
@@ -45,6 +52,8 @@ import { UsersModule } from './modules/users/users.module';
     }),
 
     VillagesModule,
+    SourcesModule,
+    PopulationModule,
     AuthModule,
     UsersModule,
   ],
