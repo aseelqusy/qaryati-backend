@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -6,10 +5,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
+import { HealthModule } from './modules/health/health.module';
 import { VillagesModule } from './modules/villages/villages.module';
 import { SourcesModule } from './modules/sources/sources.module';
 import { PopulationModule } from './modules/population/population.module';
-
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -25,13 +24,9 @@ import { UsersModule } from './modules/users/users.module';
       useFactory: (configService: ConfigService) => ({
         type: 'postgres' as const,
 
-        host:
-          configService.get<string>('DB_HOST') ||
-          'localhost',
+        host: configService.get<string>('DB_HOST') || 'localhost',
 
-        port:
-          Number(configService.get<string>('DB_PORT')) ||
-          5432,
+        port: Number(configService.get<string>('DB_PORT')) || 5432,
 
         username:
           configService.get<string>('DB_USERNAME') ||
@@ -39,18 +34,16 @@ import { UsersModule } from './modules/users/users.module';
           'postgres',
 
         password:
-          configService.get<string>('DB_PASSWORD') ||
-          'secretpassword',
+          configService.get<string>('DB_PASSWORD') || 'secretpassword',
 
-        database:
-          configService.get<string>('DB_NAME') ||
-          'qaryati_db',
+        database: configService.get<string>('DB_NAME') || 'qaryati_db',
 
         autoLoadEntities: true,
         synchronize: false,
       }),
     }),
 
+    HealthModule,
     VillagesModule,
     SourcesModule,
     PopulationModule,
