@@ -10,10 +10,15 @@ import {
 } from './historical-events-write.controller';
 import { HistoryController } from './history.controller';
 import { HistoryService } from './history.service';
+import { HistoryOverviewWriteController } from './history-overview-write.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([VillageEntity]), AuthModule, AuditModule],
-  controllers: [HistoryController, HistoricalEventsWriteController],
+  controllers: [
+  HistoryController,
+  HistoricalEventsWriteController,
+  HistoryOverviewWriteController,
+],
   providers: [HistoryService, HistoricalEventsRepository, HistoricalEventsWriteService],
 })
 export class HistoryModule {}
