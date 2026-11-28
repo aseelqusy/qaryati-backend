@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
-import {
-  affectedRowCount,
-  firstReturnedRow,
-} from '../../common/utils/sql-result.util';
+import { firstReturnedRow } from '../../common/utils/sql-result.util';
+import { HeritageItemEntity } from '../entities/heritage-item.entity';
 import type {
   FindHeritageItemsOptions,
   HeritageItemRecord,
@@ -110,14 +108,20 @@ export class TypeOrmHeritageItemsRepository implements HeritageItemsRepository {
     expectedVersion: number,
     manager: EntityManager,
   ): Promise<boolean> {
-    const result = await manager.query(
-      `UPDATE heritage_items
-       SET deleted_at = now(), version = version + 1, updated_at = now()
-       WHERE id = $1 AND deleted_at IS NULL AND version = $2
-       RETURNING id`,
-      [id, expectedVersion],
-    );
+    const result = await manager
+      .getRepository(HeritageItemEntity)
+      .createQueryBuilder()
+      .update(HeritageItemEntity)
+      .set({
+        deletedAt: () => 'now()',
+        updatedAt: () => 'now()',
+        version: () => '"version" + 1',
+      })
+      .where('id = :id', { id })
+      .andWhere('version = :expectedVersion', { expectedVersion })
+      .andWhere('deleted_at IS NULL')
+      .execute();
 
-    return affectedRowCount(result) === 1;
+    return (result.affected ?? 0) === 1;
   }
 }

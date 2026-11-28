@@ -4,6 +4,7 @@ import { AuditModule } from '../modules/audit/audit.module';
 import { AuthModule } from '../modules/auth/auth.module';
 import { SourceEntity } from '../modules/sources/entities/source.entity';
 import { VillageEntity } from '../modules/villages/entities/village.entity';
+import { HistoricalEventEntity } from './entities/historical-event.entity';
 import { HistoricalEventsController } from './historical-events.controller';
 import { HistoricalEventsService } from './historical-events.service';
 import { HistoryOverviewController } from './history-overview.controller';
@@ -14,7 +15,7 @@ import { TypeOrmHistoricalEventsRepository } from './repositories/typeorm-histor
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([VillageEntity, SourceEntity]),
+    TypeOrmModule.forFeature([VillageEntity, SourceEntity, HistoricalEventEntity]),
     AuthModule,
     AuditModule,
   ],
