@@ -19,6 +19,8 @@ export const AppDataSource = new DataSource({
   entities: [
     'src/modules/**/*.entity.ts',
     'src/modules/**/*.orm-entity.ts',
+    'src/history/entities/*.entity.ts',
+    'src/heritage/entities/*.entity.ts',
   ],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,

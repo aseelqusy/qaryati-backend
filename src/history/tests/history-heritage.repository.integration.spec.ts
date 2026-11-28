@@ -313,6 +313,12 @@ describe('History and Heritage repositories - PostgreSQL Integration', () => {
     );
     expect(deleted).toBe(true);
 
+    const [row] = await dataSource.query<{ version: number }[]>(
+      'SELECT version FROM historical_events WHERE id = $1',
+      [event.id],
+    );
+    expect(row.version).toBe(event.version + 1);
+
     const page = await events.findByVillage(villageId, {
       includeUnverified: true,
       limit: 20,

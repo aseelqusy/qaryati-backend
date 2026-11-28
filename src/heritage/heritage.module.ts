@@ -4,6 +4,8 @@ import { AuditModule } from '../modules/audit/audit.module';
 import { AuthModule } from '../modules/auth/auth.module';
 import { SourceEntity } from '../modules/sources/entities/source.entity';
 import { VillageEntity } from '../modules/villages/entities/village.entity';
+import { HeritageItemEntity } from './entities/heritage-item.entity';
+import { LandmarkEntity } from './entities/landmark.entity';
 import { HeritageItemsController } from './heritage-items.controller';
 import { HeritageItemsService } from './heritage-items.service';
 import { HeritageController } from './heritage.controller';
@@ -17,7 +19,12 @@ import { TypeOrmLandmarksRepository } from './repositories/typeorm-landmarks.rep
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([VillageEntity, SourceEntity]),
+    TypeOrmModule.forFeature([
+      VillageEntity,
+      SourceEntity,
+      LandmarkEntity,
+      HeritageItemEntity,
+    ]),
     AuthModule,
     AuditModule,
   ],
