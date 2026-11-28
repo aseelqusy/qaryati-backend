@@ -16,7 +16,10 @@ export const AppDataSource = new DataSource({
     'postgres',
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'qaryati_db',
-  entities: ['src/**/*.entity.ts'],
+  entities: [
+    'src/modules/**/*.entity.ts',
+    'src/modules/**/*.orm-entity.ts',
+  ],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,
 });
