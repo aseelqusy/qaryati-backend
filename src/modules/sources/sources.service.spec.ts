@@ -2,6 +2,7 @@
 import {
   BadRequestException,
   NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 
 import { SourcesService } from './sources.service';
@@ -31,6 +32,7 @@ describe('SourcesService', () => {
     url: null,
     sourceType: 'report',
     reliability: 5,
+    createdBy: 'editor-1',
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
   });
@@ -146,21 +148,23 @@ describe('SourcesService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('should update a source', async () => {
+  it('should allow admins to update sources', async () => {
     const updatedSource = {
       ...source,
       title: 'Updated Census',
     };
 
-    repository.update.mockResolvedValue(true);
+    repository.findById
+      .mockResolvedValueOnce(source)
+      .mockResolvedValueOnce(updatedSource);
 
-    repository.findById.mockResolvedValue(
-      updatedSource,
-    );
+    repository.update.mockResolvedValue(true);
 
     const result = await service.update(
       'source-1',
       { title: 'Updated Census' },
+      'admin-1',
+      'admin',
     );
 
     expect(repository.update).toHaveBeenCalledWith(
@@ -173,7 +177,12 @@ describe('SourcesService', () => {
 
   it('should reject an empty update', async () => {
     await expect(
-      service.update('source-1', {}),
+      service.update(
+        'source-1',
+        {},
+        'admin-1',
+        'admin',
+      ),
     ).rejects.toThrow(BadRequestException);
 
     expect(repository.update)
@@ -181,12 +190,104 @@ describe('SourcesService', () => {
   });
 
   it('should reject updating a missing source', async () => {
+    repository.findById.mockResolvedValue(null);
+
+    await expect(
+      service.update(
+        'missing-source',
+        { title: 'New Title' },
+        'admin-1',
+        'admin',
+      ),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(repository.update)
+      .not.toHaveBeenCalled();
+  });
+
+  it('should allow editors to update their own sources', async () => {
+    repository.findById
+      .mockResolvedValueOnce(source)
+      .mockResolvedValueOnce({
+        ...source,
+        title: 'Updated Census',
+      });
+
+    repository.update.mockResolvedValue(true);
+
+    const result = await service.update(
+      'source-1',
+      { title: 'Updated Census' },
+      'editor-1',
+      'editor',
+    );
+
+    expect(result.title).toBe('Updated Census');
+    expect(repository.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('should forbid editors from updating other sources', async () => {
+    repository.findById.mockResolvedValue(source);
+
+    await expect(
+      service.update(
+        'source-1',
+        { title: 'New Title' },
+        'editor-2',
+        'editor',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(repository.update)
+      .not.toHaveBeenCalled();
+  });
+
+  it('should forbid viewers from updating sources', async () => {
+    await expect(
+      service.update(
+        'source-1',
+        { title: 'New Title' },
+        'viewer-1',
+        'viewer',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(repository.update)
+      .not.toHaveBeenCalled();
+  });
+
+  it('should allow verifiers to update other sources', async () => {
+    repository.findById
+      .mockResolvedValueOnce(source)
+      .mockResolvedValueOnce({
+        ...source,
+        reliability: 4,
+      });
+
+    repository.update.mockResolvedValue(true);
+
+    const result = await service.update(
+      'source-1',
+      { reliability: 4 },
+      'verifier-1',
+      'verifier',
+    );
+
+    expect(result.reliability).toBe(4);
+    expect(repository.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('should reject updates when the source is no longer available', async () => {
+    repository.findById.mockResolvedValue(source);
     repository.update.mockResolvedValue(false);
 
     await expect(
-      service.update('missing-source', {
-        title: 'New Title',
-      }),
+      service.update(
+        'source-1',
+        { title: 'New Title' },
+        'admin-1',
+        'admin',
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 });
