@@ -9,6 +9,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Req,
   UnauthorizedException,
   UseGuards,
@@ -30,6 +31,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { Roles } from '../../common/decorators/roles.decorator';
 
+import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
@@ -72,6 +74,24 @@ export class UsersController {
       actorId: user.id,
       requestId,
     };
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  @HttpCode(HttpStatus.CREATED)
+  async createUser(
+    @Body() dto: CreateUserDto,
+    @Req() request: Request,
+  ) {
+    return this.usersAuditService.createUser(
+      {
+        email: dto.email,
+        password: dto.password,
+        role: dto.role,
+      },
+      this.getAuditContext(request),
+    );
   }
 
   @Get()
