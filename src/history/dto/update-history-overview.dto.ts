@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
-import { IsString, MinLength, ValidateIf } from 'class-validator';
+import { IsString, Matches, MinLength, ValidateIf } from 'class-validator';
 
 export class UpdateHistoryOverviewDto extends ExpectedVersionDto {
   @ApiProperty({
@@ -11,6 +11,7 @@ export class UpdateHistoryOverviewDto extends ExpectedVersionDto {
   })
   @ValidateIf((_dto, value) => value !== null)
   @IsString()
+  @Matches(/\S/, { message: 'historyOverview must not be blank' })
   @MinLength(1)
   historyOverview!: string | null;
 }

@@ -1,4 +1,4 @@
-# History & Heritage — Module Report
+# History & Heritage Module Report
 
 Owner: Member 4 · Branch: `feature/history-and-heritage` · Target: `dev`
 
@@ -70,7 +70,7 @@ the existing response shape.
   nothing.
 - Deletion is a soft delete (`deleted_at`, version bump) restricted to `admin`,
   and every deletion writes an audit row.
-- The overview update locks the village row (`SELECT … FOR UPDATE`) and checks
+- The overview update locks the village row (`SELECT ... FOR UPDATE`) and checks
   `villages.version` before writing.
 
 ## 5. Provenance and audit

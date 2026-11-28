@@ -50,11 +50,6 @@ export interface HistoricalEventsRepository {
     options: FindHistoricalEventsOptions,
   ): Promise<HistoricalEventRecord[]>;
 
-  findById(
-    id: string,
-    manager?: EntityManager,
-  ): Promise<HistoricalEventRecord | null>;
-
   findByIdForUpdate(
     id: string,
     manager: EntityManager,

@@ -168,8 +168,42 @@ describe('History and Heritage repositories - PostgreSQL Integration', () => {
     expect(Number(landmark.location?.latitude)).toBeCloseTo(31.77, 4);
   });
 
-  it('hides pending landmarks from public reads', async () => {
-    await dataSource.transaction((manager) =>
+  it('clears landmark coordinates when location is null', async () => {
+    const created = await dataSource.transaction((manager) =>
+      landmarks.create(
+        villageId,
+        {
+          name: 'معلم للإزالة',
+          category: 'spring',
+          description: null,
+          sourceId,
+          location: { longitude: 35.2, latitude: 31.7 },
+        },
+        actor.sub,
+        manager,
+      ),
+    );
+
+    const cleared = await dataSource.transaction((manager) =>
+      landmarks.update(
+        created.id,
+        {
+          name: created.name,
+          category: created.category,
+          description: created.description,
+          sourceId: created.sourceId,
+          location: null,
+        },
+        created.version,
+        manager,
+      ),
+    );
+
+    expect(cleared?.location).toBeNull();
+    expect(cleared?.version).toBe(created.version + 1);
+  });
+
+  it('hides pending landmarks from public reads', async () => {    await dataSource.transaction((manager) =>
       landmarks.create(
         villageId,
         {
@@ -199,8 +233,7 @@ describe('History and Heritage repositories - PostgreSQL Integration', () => {
     expect(staffPage).toHaveLength(1);
   });
 
-  it('paginates heritage items with a stable order', async () => {
-    for (let index = 0; index < 7; index += 1) {
+  it('paginates heritage items with a stable order', async () => {    for (let index = 0; index < 7; index += 1) {
       await dataSource.transaction((manager) =>
         items.create(
           villageId,

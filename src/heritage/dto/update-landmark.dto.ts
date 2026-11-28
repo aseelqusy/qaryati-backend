@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -16,6 +17,7 @@ export class UpdateLandmarkDto extends ExpectedVersionDto {
   @IsOptional()
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'name must not be blank' })
   @MaxLength(255)
   name?: string;
 
@@ -23,6 +25,7 @@ export class UpdateLandmarkDto extends ExpectedVersionDto {
   @IsOptional()
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'category must not be blank' })
   @MaxLength(100)
   category?: string;
 

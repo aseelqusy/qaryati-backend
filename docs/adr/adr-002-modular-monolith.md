@@ -1,4 +1,4 @@
-﻿# ADR 2 — Modular Monolith with Selective Hexagonal Architecture
+# ADR 2: Modular Monolith with Selective Hexagonal Architecture
 
 ## Context
 

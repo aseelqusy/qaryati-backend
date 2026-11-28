@@ -24,8 +24,8 @@ const landmarkColumns = `
   END AS location
 `;
 
-const point = `ST_SetSRID(
-  ST_MakePoint($7::double precision, $8::double precision),
+const pointSql = (longitude: number, latitude: number) => `ST_SetSRID(
+  ST_MakePoint($${longitude}::double precision, $${latitude}::double precision),
   4326
 )::geography`;
 
@@ -83,7 +83,7 @@ export class TypeOrmLandmarksRepository implements LandmarksRepository {
     const result = await manager.query(
       `INSERT INTO landmarks
          (village_id, name, category, description, source_id, created_by, location)
-       VALUES ($1, $2, $3, $4, $5, $6, ${point})
+       VALUES ($1, $2, $3, $4, $5, $6, ${pointSql(7, 8)})
        RETURNING ${landmarkColumns}`,
       [
         villageId,
@@ -115,12 +115,9 @@ export class TypeOrmLandmarksRepository implements LandmarksRepository {
     const result = await manager.query(
       `UPDATE landmarks
        SET name = $2, category = $3, description = $4, source_id = $5,
-           location = CASE
-             WHEN $6::boolean THEN ${point}
-             ELSE location
-           END,
+           location = ${pointSql(6, 7)},
            status = 'pending', version = version + 1, updated_at = now()
-       WHERE id = $1 AND deleted_at IS NULL AND version = $9
+       WHERE id = $1 AND deleted_at IS NULL AND version = $8
        RETURNING ${landmarkColumns}`,
       [
         id,
@@ -128,7 +125,6 @@ export class TypeOrmLandmarksRepository implements LandmarksRepository {
         data.category,
         data.description,
         data.sourceId,
-        data.location !== null,
         data.location?.longitude ?? null,
         data.location?.latitude ?? null,
         expectedVersion,

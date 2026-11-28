@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -14,6 +15,7 @@ export class CreateLandmarkDto {
   @ApiProperty({ minLength: 1, maxLength: 255, example: 'عين القرية' })
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'name must not be blank' })
   @MaxLength(255)
   name!: string;
 
@@ -25,6 +27,7 @@ export class CreateLandmarkDto {
   })
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'category must not be blank' })
   @MaxLength(100)
   category!: string;
 
