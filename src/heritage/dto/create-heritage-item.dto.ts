@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 
 export const HERITAGE_ITEM_TYPES = ['craft', 'food', 'practice'] as const;
 
@@ -13,6 +13,7 @@ export class CreateHeritageItemDto {
   @ApiProperty({ minLength: 1, maxLength: 255, example: 'التطريز' })
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'name must not be blank' })
   @MaxLength(255)
   name!: string;
 

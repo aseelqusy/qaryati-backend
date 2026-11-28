@@ -55,21 +55,6 @@ export class TypeOrmHistoricalEventsRepository
     );
   }
 
-  async findById(
-    id: string,
-    manager?: EntityManager,
-  ): Promise<HistoricalEventRecord | null> {
-    const runner = manager ?? this.dataSource;
-    const result = await runner.query(
-      `SELECT ${eventColumns}
-       FROM historical_events
-       WHERE id = $1 AND deleted_at IS NULL`,
-      [id],
-    );
-
-    return firstReturnedRow<HistoricalEventRecord>(result);
-  }
-
   async findByIdForUpdate(
     id: string,
     manager: EntityManager,

@@ -36,6 +36,7 @@ export type LandmarkWriteData = {
   category: string;
   description: string | null;
   sourceId: string | null;
+  /** `null` stores no point on create and clears the stored point on update. */
   location: LandmarkLocation | null;
 };
 

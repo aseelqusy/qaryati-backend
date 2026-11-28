@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -14,6 +15,7 @@ export class CreateHistoricalEventDto {
   @ApiProperty({ minLength: 1, maxLength: 255, example: 'معركة القرية' })
   @IsString()
   @MinLength(1)
+  @Matches(/\S/, { message: 'title must not be blank' })
   @MaxLength(255)
   title!: string;
 

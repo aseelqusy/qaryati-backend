@@ -43,6 +43,7 @@ describe('History and Heritage request validation', () => {
     it.each([
       ['a missing title', { sourceId: uuid }],
       ['an empty title', { title: '', sourceId: uuid }],
+      ['a blank title', { title: '   ', sourceId: uuid }],
       ['a non-uuid source', { title: 'حدث', sourceId: 'not-a-uuid' }],
       ['a fractional event year', { title: 'حدث', sourceId: uuid, eventYear: 1950.5 }],
       ['a string event year', { title: 'حدث', sourceId: uuid, eventYear: '1950' }],
@@ -94,6 +95,15 @@ describe('History and Heritage request validation', () => {
         }),
       ).rejects.toBeInstanceOf(Error);
     });
+
+    it('rejects a blank overview', async () => {
+      await expect(
+        validate(UpdateHistoryOverviewDto, {
+          historyOverview: '   ',
+          expectedVersion: 1,
+        }),
+      ).rejects.toBeInstanceOf(Error);
+    });
   });
 
   describe('RejectHistoricalEventDto', () => {
@@ -104,6 +114,12 @@ describe('History and Heritage request validation', () => {
 
       await expect(
         validate(RejectHistoricalEventDto, { reason: 'ضعيف' }),
+      ).rejects.toBeInstanceOf(Error);
+    });
+
+    it('rejects a blank reason', async () => {
+      await expect(
+        validate(RejectHistoricalEventDto, { reason: '   ', expectedVersion: 1 }),
       ).rejects.toBeInstanceOf(Error);
     });
   });
@@ -146,6 +162,15 @@ describe('History and Heritage request validation', () => {
         validate(CreateLandmarkDto, { name: 'عين' }),
       ).rejects.toBeInstanceOf(Error);
     });
+
+    it.each([
+      ['a blank name', { name: '   ', category: 'spring' }],
+      ['a blank category', { name: 'عين', category: '   ' }],
+    ])('rejects %s', async (_label, payload) => {
+      await expect(
+        validate(CreateLandmarkDto, payload),
+      ).rejects.toBeInstanceOf(Error);
+    });
   });
 
   describe('UpdateLandmarkDto', () => {
@@ -175,6 +200,12 @@ describe('History and Heritage request validation', () => {
     it('rejects an unknown type', async () => {
       await expect(
         validate(CreateHeritageItemDto, { type: 'song', name: 'عنصر' }),
+      ).rejects.toBeInstanceOf(Error);
+    });
+
+    it('rejects a blank name', async () => {
+      await expect(
+        validate(CreateHeritageItemDto, { type: 'craft', name: '   ' }),
       ).rejects.toBeInstanceOf(Error);
     });
   });
