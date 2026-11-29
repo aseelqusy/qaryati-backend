@@ -10,10 +10,10 @@ import {
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 
-import type { CurrentUserPayload } from '../common/decorators/current-user.decorator';
-import { DatabaseAuditService } from '../modules/audit/services/database-audit.service';
-import { SourceEntity } from '../modules/sources/entities/source.entity';
-import { VillageEntity } from '../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import { AuditService } from '../../common/audit/audit-service.port';
+import { SourceEntity } from '../sources/entities/source.entity';
+import { VillageEntity } from '../villages/entities/village.entity';
 import type { CreateHistoricalEventDto } from './dto/create-historical-event.dto';
 import { HistoricalEventResponseDto } from './dto/historical-event-response.dto';
 import type { UpdateHistoricalEventDto } from './dto/update-historical-event.dto';
@@ -30,7 +30,7 @@ export class HistoricalEventsService {
     @Inject(HISTORICAL_EVENTS_REPOSITORY)
     private readonly events: HistoricalEventsRepository,
     private readonly dataSource: DataSource,
-    private readonly audit: DatabaseAuditService,
+    private readonly audit: AuditService,
   ) {}
 
   create(

@@ -17,13 +17,13 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
-import type { CurrentUserPayload } from '../common/decorators/current-user.decorator';
-import { Roles } from '../common/decorators/roles.decorator';
-import { ExpectedVersionDto } from '../common/dto/expected-version.dto';
-import { requireActor } from '../common/utils/require-actor.util';
-import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../modules/auth/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
+import { requireActor } from '../../common/utils/require-actor.util';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateHistoricalEventDto } from './dto/create-historical-event.dto';
 import { HistoricalEventResponseDto } from './dto/historical-event-response.dto';
 import { RejectHistoricalEventDto } from './dto/reject-historical-event.dto';

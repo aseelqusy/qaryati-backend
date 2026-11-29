@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
+import { ExpectedVersionDto } from '../../../common/dto/expected-version.dto';
 import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class RejectHistoricalEventDto extends ExpectedVersionDto {

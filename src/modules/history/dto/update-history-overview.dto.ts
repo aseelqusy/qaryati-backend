@@ -1,6 +1,13 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
-import { IsString, Matches, MinLength, ValidateIf } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ExpectedVersionDto } from '../../../common/dto/expected-version.dto';
+import {
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 
 export class UpdateHistoryOverviewDto extends ExpectedVersionDto {
   @ApiProperty({
@@ -14,4 +21,15 @@ export class UpdateHistoryOverviewDto extends ExpectedVersionDto {
   @Matches(/\S/, { message: 'historyOverview must not be blank' })
   @MinLength(1)
   historyOverview!: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Source of the overview. Omit to keep the current source; `null` clears it.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sourceId?: string | null;
 }

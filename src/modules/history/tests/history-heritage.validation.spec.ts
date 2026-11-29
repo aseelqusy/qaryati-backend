@@ -1,6 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 
-import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
+import { ExpectedVersionDto } from '../../../common/dto/expected-version.dto';
 import { CreateHistoricalEventDto } from '../dto/create-historical-event.dto';
 import { RejectHistoricalEventDto } from '../dto/reject-historical-event.dto';
 import { UpdateHistoricalEventDto } from '../dto/update-historical-event.dto';

@@ -7,6 +7,9 @@ export class HistoryOverviewResponseDto {
   @ApiProperty({ type: String, nullable: true })
   historyOverview!: string | null;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  sourceId!: string | null;
+
   @ApiProperty({ example: 1, description: 'Send this back as expectedVersion on update' })
   version!: number;
 }
