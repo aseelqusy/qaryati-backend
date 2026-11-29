@@ -2073,6 +2073,11 @@
             "type": "string",
             "nullable": true
           },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "version": {
             "type": "number",
             "example": 1,
@@ -2082,6 +2087,7 @@
         "required": [
           "villageId",
           "historyOverview",
+          "sourceId",
           "version"
         ]
       },
@@ -2165,6 +2171,12 @@
             "nullable": true,
             "minLength": 1,
             "description": "`null` clears the overview; any other value must be non-empty text"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Source of the overview. Omit to keep the current source; `null` clears it."
           }
         },
         "required": [
