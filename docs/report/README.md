@@ -5,26 +5,26 @@ index the team merges into during the week 6 session.
 
 ## Module sections
 
-| Section | Owner | File | Status |
-|---|---|---|---|
-| Authentication, users and audit | Member 1 | `security.md` | pending |
-| Villages, names, relations and search | Member 2 | `villages.md` | pending |
-| Population records and sources | Member 3 | `population.md` | pending |
-| **History and Heritage** | **Member 4** | [history-heritage.md](history-heritage.md) | **written** |
-| Geocoding, economy and health | Member 5 | `integration.md` | pending |
+| Section                               | Owner        | File                                       | Status      |
+| ------------------------------------- | ------------ | ------------------------------------------ | ----------- |
+| Authentication, users and audit       | Member 1     | `security.md`                              | pending     |
+| Villages, names, relations and search | Member 2     | `villages.md`                              | pending     |
+| Population records and sources        | Member 3     | `population.md`                            | pending     |
+| **History and Heritage**              | **Member 4** | [history-heritage.md](history-heritage.md) | **written** |
+| Geocoding, economy and health         | Member 5     | `integration.md`                           | pending     |
 
 ## Cross-cutting sections
 
-| Section | Owner | Status |
-|---|---|---|
-| Architecture diagram and module map | Team | pending |
-| ERD collection | Each member | partially written (`docs/erd/`) |
-| API conventions and error format | Team | pending |
-| Performance report (baseline, bottleneck, optimisation, re-measure) | Members 2, 3 and 5 lead | pending |
-| Security decisions | Member 1 | pending |
-| ADR index | Each member | 6 ADRs, 2 written for this delivery (`adr-001`, `adr-002`) |
-| Running instructions | Member 5 | pending |
-| Apidog project link | Member 4 | pending import |
+| Section                                                             | Owner                   | Status                                                                                                                             |
+| ------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture diagram and module map                                 | Team                    | pending                                                                                                                            |
+| ERD collection                                                      | Each member             | partially written (`docs/erd/`)                                                                                                    |
+| API conventions and error format                                    | Team                    | pending                                                                                                                            |
+| Performance report (baseline, bottleneck, optimisation, re-measure) | Members 2, 3 and 5 lead | pending                                                                                                                            |
+| Security decisions                                                  | Member 1                | pending                                                                                                                            |
+| ADR index                                                           | Each member             | 6 ADRs, 2 written for this delivery (`adr-001`, `adr-002`)                                                                         |
+| Running instructions                                                | Member 5                | pending                                                                                                                            |
+| Apidog project link                                                 | Member 4                | OpenAPI imported into [Qaryati API](https://app.apidog.com/project/1423043). History & Heritage endpoints verified in the project. |
 
 ## Notes for the merge
 

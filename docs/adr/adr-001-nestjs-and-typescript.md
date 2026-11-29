@@ -31,3 +31,11 @@ and testing. TypeScript helps catch interface mismatches during the
 build. The team still needs runtime validation for incoming JSON and
 database constraints for persisted data. NestJS decorators and module
 registration add configuration that maintainers need to understand.
+
+NestJS guards give the team a consistent place to enforce authentication
+and role-based authorization, while validation pipes check incoming data
+at the HTTP boundary. The API can scale horizontally if instances remain
+stateless and share PostgreSQL, although database capacity and indexing
+still limit throughput. Shared module conventions and dependency injection
+also reduce setup work across features and make it easier for team members
+to review and test each other's code.
