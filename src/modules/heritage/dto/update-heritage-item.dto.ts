@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
-import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
+import { ExpectedVersionDto } from '../../../common/dto/expected-version.dto';
 import { HERITAGE_ITEM_TYPES } from './create-heritage-item.dto';
 import type { HeritageItemType } from './create-heritage-item.dto';
 

@@ -1,5 +1,5 @@
 import { Column, Entity, Index, VersionColumn } from 'typeorm';
-import { BaseEntity } from '../../common/entities/base.entity';
+import { BaseEntity } from '../../../common/entities/base.entity';
 import type { HeritageItemType } from '../dto/create-heritage-item.dto';
 
 @Entity('heritage_items')

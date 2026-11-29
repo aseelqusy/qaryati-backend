@@ -10,10 +10,10 @@ import {
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 
-import type { CurrentUserPayload } from '../common/decorators/current-user.decorator';
-import { DatabaseAuditService } from '../modules/audit/services/database-audit.service';
-import { SourceEntity } from '../modules/sources/entities/source.entity';
-import { VillageEntity } from '../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import { AuditService } from '../../common/audit/audit-service.port';
+import { SourceEntity } from '../sources/entities/source.entity';
+import { VillageEntity } from '../villages/entities/village.entity';
 import { CreateHeritageItemDto } from './dto/create-heritage-item.dto';
 import { HeritageItemResponseDto } from './dto/heritage-item-response.dto';
 import { UpdateHeritageItemDto } from './dto/update-heritage-item.dto';
@@ -30,7 +30,7 @@ export class HeritageItemsService {
     @Inject(HERITAGE_ITEMS_REPOSITORY)
     private readonly items: HeritageItemsRepository,
     private readonly dataSource: DataSource,
-    private readonly audit: DatabaseAuditService,
+    private readonly audit: AuditService,
   ) {}
 
   create(

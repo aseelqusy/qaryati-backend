@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
-import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
-import { VillageEntity } from '../../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../../common/decorators/current-user.decorator';
+import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
+import { VillageEntity } from '../../villages/entities/village.entity';
 import { HeritageService } from '../heritage.service';
 
 const villageId = 'a780147e-5295-4a54-8d2e-bad07d39a541';

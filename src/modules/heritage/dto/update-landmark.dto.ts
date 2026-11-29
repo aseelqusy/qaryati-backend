@@ -9,7 +9,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { ExpectedVersionDto } from '../../common/dto/expected-version.dto';
+import { ExpectedVersionDto } from '../../../common/dto/expected-version.dto';
 import { LandmarkLocationDto } from './landmark-location.dto';
 
 export class UpdateLandmarkDto extends ExpectedVersionDto {

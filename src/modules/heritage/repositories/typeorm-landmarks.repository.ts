@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
-import { firstReturnedRow } from '../../common/utils/sql-result.util';
+import { firstReturnedRow } from '../../../common/utils/sql-result.util';
 import { LandmarkEntity } from '../entities/landmark.entity';
 import type {
   FindLandmarksOptions,

@@ -4,9 +4,9 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { SourceEntity } from '../../modules/sources/entities/source.entity';
-import { VillageEntity } from '../../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../../common/decorators/current-user.decorator';
+import { SourceEntity } from '../../sources/entities/source.entity';
+import { VillageEntity } from '../../villages/entities/village.entity';
 import type { LandmarkRecord } from '../repositories/landmarks.repository';
 import { LandmarksService } from '../landmarks.service';
 
