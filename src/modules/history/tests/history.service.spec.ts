@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
-import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import type { CurrentUserPayload } from '../../../common/decorators/current-user.decorator';
+import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { HistoryService } from '../history.service';
 
 const villageId = 'a780147e-5295-4a54-8d2e-bad07d39a541';
@@ -137,22 +137,24 @@ describe('HistoryService', () => {
   });
 
   describe('getOverview', () => {
-    it('returns the overview with its version', async () => {
+        it('returns the overview with its version', async () => {
       const { service, villages } = setup();
       villages.findOne.mockResolvedValue({
         id: villageId,
         historyOverview: 'نبذة تاريخية',
+        historyOverviewSourceId: 'source-1',
         version: 4,
       });
 
       await expect(service.getOverview(villageId)).resolves.toEqual({
         villageId,
         historyOverview: 'نبذة تاريخية',
+        sourceId: 'source-1',
         version: 4,
       });
     });
 
-    it('returns null when the village has no overview', async () => {
+       it('returns null when the village has no overview', async () => {
       const { service, villages } = setup();
       villages.findOne.mockResolvedValue({
         id: villageId,
@@ -163,6 +165,7 @@ describe('HistoryService', () => {
       await expect(service.getOverview(villageId)).resolves.toEqual({
         villageId,
         historyOverview: null,
+        sourceId: null,
         version: 1,
       });
     });

@@ -10,10 +10,11 @@ import {
 import { DataSource, IsNull } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 
-import type { CurrentUserPayload } from '../common/decorators/current-user.decorator';
-import type { PaginationQueryDto } from '../common/dto/pagination-query.dto';
-import { DatabaseAuditService } from '../modules/audit/services/database-audit.service';
-import { VillageEntity } from '../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { AuditService } from '../../common/audit/audit-service.port';
+import { SourceEntity } from '../sources/entities/source.entity';
+import { VillageEntity } from '../villages/entities/village.entity';
 import { HistoricalEventResponseDto } from './dto/historical-event-response.dto';
 import { HistoryOverviewResponseDto } from './dto/history-overview-response.dto';
 import type { UpdateHistoryOverviewDto } from './dto/update-history-overview.dto';
@@ -26,13 +27,18 @@ export class HistoryService {
     @Inject(HISTORICAL_EVENTS_REPOSITORY)
     private readonly events: HistoricalEventsRepository,
     private readonly dataSource: DataSource,
-    private readonly audit: DatabaseAuditService,
+    private readonly audit: AuditService,
   ) {}
 
   async getOverview(villageId: string): Promise<HistoryOverviewResponseDto> {
     const village = await this.dataSource.getRepository(VillageEntity).findOne({
       where: { id: villageId, deletedAt: IsNull() },
-      select: { id: true, historyOverview: true, version: true },
+      select: {
+        id: true,
+        historyOverview: true,
+        historyOverviewSourceId: true,
+        version: true,
+      },
     });
 
     if (!village) {
@@ -42,6 +48,7 @@ export class HistoryService {
     return {
       villageId: village.id,
       historyOverview: village.historyOverview ?? null,
+      sourceId: village.historyOverviewSourceId ?? null,
       version: village.version,
     };
   }
@@ -79,17 +86,49 @@ export class HistoryService {
         );
       }
 
-      if (village.historyOverview === historyOverview) {
-        return { villageId, historyOverview, version: village.version };
+      // Clearing the text also clears its source; omitting `sourceId` keeps it.
+      const currentSourceId = village.historyOverviewSourceId ?? null;
+      const sourceId =
+        historyOverview === null
+          ? null
+          : dto.sourceId === undefined
+            ? currentSourceId
+            : dto.sourceId;
+
+      if (sourceId !== null) {
+        const sourceExists = await manager
+          .getRepository(SourceEntity)
+          .exists({ where: { id: sourceId } });
+
+        if (!sourceExists) {
+          throw new BadRequestException(
+            'sourceId must reference an active source',
+          );
+        }
+      }
+
+      if (
+        village.historyOverview === historyOverview &&
+        currentSourceId === sourceId
+      ) {
+        return {
+          villageId,
+          historyOverview,
+          sourceId,
+          version: village.version,
+        };
       }
 
       // Raw SQL because `history_overview` is nullable while the entity
       // property is typed as `string | undefined`.
       await manager.query(
         `UPDATE villages
-         SET history_overview = $2, updated_at = now(), version = version + 1
+         SET history_overview = $2,
+             history_overview_source_id = $3,
+             updated_at = now(),
+             version = version + 1
          WHERE id = $1`,
-        [villageId, historyOverview],
+        [villageId, historyOverview, sourceId],
       );
 
       await this.audit.record(
@@ -98,14 +137,22 @@ export class HistoryService {
           action: 'update',
           entity: 'villages',
           entityId: villageId,
-          before: { historyOverview: village.historyOverview },
-          after: { historyOverview },
+          before: {
+            historyOverview: village.historyOverview,
+            sourceId: currentSourceId,
+          },
+          after: { historyOverview, sourceId },
           requestId: randomUUID(),
         },
         manager,
       );
 
-      return { villageId, historyOverview, version: village.version + 1 };
+      return {
+        villageId,
+        historyOverview,
+        sourceId,
+        version: village.version + 1,
+      };
     });
   }
 
@@ -139,6 +186,7 @@ export class HistoryService {
       .select([
         'village.id',
         'village.historyOverview',
+        'village.historyOverviewSourceId',
         'village.version',
         'village.createdBy',
       ])

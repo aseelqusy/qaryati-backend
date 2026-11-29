@@ -1,5 +1,5 @@
 import { Column, Entity, Index, VersionColumn } from 'typeorm';
-import { BaseEntity } from '../../common/entities/base.entity';
+import { BaseEntity } from '../../../common/entities/base.entity';
 
 export type HistoricalEventStatus = 'pending' | 'verified' | 'rejected';
 
