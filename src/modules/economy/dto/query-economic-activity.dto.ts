@@ -1,22 +1,9 @@
-import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsOptional } from 'class-validator';
 import { EconomicActivityType } from '../entities/economic-activity.entity';
+import { PaginationQueryDto } from './pagination-query.dto';
 
-export class QueryEconomicActivityDto {
+export class QueryEconomicActivityDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(EconomicActivityType)
   type?: EconomicActivityType;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page: number = 1;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  size: number = 20;
 }
