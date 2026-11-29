@@ -1,3 +1,5 @@
+import { HistoryModule } from './modules/history/history.module';
+import { HeritageModule } from './modules/heritage/heritage.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -49,6 +51,8 @@ import { UsersModule } from './modules/users/users.module';
     PopulationModule,
     AuthModule,
     UsersModule,
+    HistoryModule,
+    HeritageModule,
   ],
 
   controllers: [AppController],
