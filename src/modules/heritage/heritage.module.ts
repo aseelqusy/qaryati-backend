@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuditModule } from '../modules/audit/audit.module';
-import { AuthModule } from '../modules/auth/auth.module';
-import { SourceEntity } from '../modules/sources/entities/source.entity';
-import { VillageEntity } from '../modules/villages/entities/village.entity';
+import { AuditModule } from '../audit/audit.module';
+import { AuthModule } from '../auth/auth.module';
+import { SourceEntity } from '../sources/entities/source.entity';
+import { VillageEntity } from '../villages/entities/village.entity';
 import { HeritageItemEntity } from './entities/heritage-item.entity';
 import { LandmarkEntity } from './entities/landmark.entity';
 import { HeritageItemsController } from './heritage-items.controller';

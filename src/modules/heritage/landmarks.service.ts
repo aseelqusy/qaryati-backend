@@ -10,10 +10,10 @@ import {
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 
-import type { CurrentUserPayload } from '../common/decorators/current-user.decorator';
-import { DatabaseAuditService } from '../modules/audit/services/database-audit.service';
-import { SourceEntity } from '../modules/sources/entities/source.entity';
-import { VillageEntity } from '../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import { AuditService } from '../../common/audit/audit-service.port';
+import { SourceEntity } from '../sources/entities/source.entity';
+import { VillageEntity } from '../villages/entities/village.entity';
 import { CreateLandmarkDto } from './dto/create-landmark.dto';
 import { LandmarkResponseDto } from './dto/landmark-response.dto';
 import { UpdateLandmarkDto } from './dto/update-landmark.dto';
@@ -30,7 +30,7 @@ export class LandmarksService {
     @Inject(LANDMARKS_REPOSITORY)
     private readonly landmarks: LandmarksRepository,
     private readonly dataSource: DataSource,
-    private readonly audit: DatabaseAuditService,
+    private readonly audit: AuditService,
   ) {}
 
   create(

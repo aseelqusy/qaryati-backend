@@ -1,9 +1,9 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, IsNull } from 'typeorm';
 
-import type { CurrentUserPayload } from '../common/decorators/current-user.decorator';
-import type { PaginationQueryDto } from '../common/dto/pagination-query.dto';
-import { VillageEntity } from '../modules/villages/entities/village.entity';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { VillageEntity } from '../villages/entities/village.entity';
 import { HeritageItemResponseDto } from './dto/heritage-item-response.dto';
 import { LandmarkResponseDto } from './dto/landmark-response.dto';
 import { HERITAGE_ITEMS_REPOSITORY } from './repositories/heritage-items.repository';

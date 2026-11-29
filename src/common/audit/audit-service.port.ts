@@ -1,5 +1,5 @@
-
 import { Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 
 export interface AuditRecord {
   userId: string | null;
@@ -12,12 +12,10 @@ export interface AuditRecord {
 }
 
 export abstract class AuditService {
-  abstract record(entry: AuditRecord): Promise<void>;
+  abstract record(entry: AuditRecord, manager?: EntityManager): Promise<void>;
 }
 
 @Injectable()
 export class NoopAuditService extends AuditService {
-  async record(_entry: AuditRecord): Promise<void> {
-
-  }
+  async record(_entry: AuditRecord, _manager?: EntityManager): Promise<void> {}
 }
