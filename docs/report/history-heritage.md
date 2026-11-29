@@ -4,12 +4,12 @@ Owner: Member 4 · Branch: `feature/history-and-heritage` · Target: `dev`
 
 ## 1. Scope
 
-| Module | Responsibility |
-|---|---|
-| `src/history` | Village history overview (read/update) and the historical-event timeline |
-| `src/heritage` | Landmarks (with PostGIS coordinates), review workflow, and heritage items (crafts, foods, practices) |
+| Module                 | Responsibility                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/modules/history`  | Village history overview (read/update) and the historical-event timeline                             |
+| `src/modules/heritage` | Landmarks (with PostGIS coordinates), review workflow, and heritage items (crafts, foods, practices) |
 
-Both modules follow the *clean layered* style from [ADR 2](../adr/adr-002-modular-monolith.md):
+Both modules follow the _clean layered_ style from [ADR 2](../adr/adr-002-modular-monolith.md):
 `controller → service → repository interface → TypeORM implementation`, with
 separate create, update and response DTOs.
 
@@ -19,25 +19,25 @@ Data model: see [History & Heritage ERD](../erd/history-heritage.md).
 
 All routes are under `/api/v1`.
 
-| Method | Path | Roles | Notes |
-|---|---|---|---|
-| GET | `/villages/{villageId}/history/overview` | public | Returns `villageId`, `historyOverview`, `version` |
-| PATCH | `/villages/{villageId}/history/overview` | editor, verifier, admin | Requires `expectedVersion`; editors only on their own villages |
-| GET | `/villages/{villageId}/historical-events` | public / staff | Public sees verified only; editor+ also sees pending and rejected |
-| POST | `/villages/{villageId}/historical-events` | editor, verifier, admin | `sourceId` required |
-| PATCH | `/historical-events/{id}` | editor, verifier, admin | Requires `expectedVersion`; resets status to `pending` |
-| POST | `/historical-events/{id}/verify` | verifier, admin | Body `{ expectedVersion }` |
-| POST | `/historical-events/{id}/reject` | verifier, admin | Body `{ expectedVersion, reason }` |
-| DELETE | `/historical-events/{id}` | admin | `?expectedVersion=`; soft delete, returns 204 |
-| GET | `/villages/{villageId}/landmarks` | public / staff | Public sees verified only; includes `{ longitude, latitude }` |
-| POST | `/villages/{villageId}/landmarks` | editor, verifier, admin | Optional `location` |
-| PATCH | `/landmarks/{id}` | editor, verifier, admin | `location: null` clears coordinates |
-| POST | `/landmarks/{id}/verify` · `/reject` | verifier, admin | Review workflow |
-| DELETE | `/landmarks/{id}` | admin | Soft delete |
-| GET | `/villages/{villageId}/heritage-items` | public | No status column: always visible |
-| POST | `/villages/{villageId}/heritage-items` | editor, verifier, admin | `type` ∈ craft / food / practice |
-| PATCH | `/heritage-items/{id}` | editor, verifier, admin | Requires `expectedVersion` |
-| DELETE | `/heritage-items/{id}` | admin | Soft delete |
+| Method | Path                                      | Roles                   | Notes                                                                                                               |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/villages/{villageId}/history/overview`  | public                  | Returns `villageId`, `historyOverview`, `sourceId`, `version`                                                       |
+| PATCH  | `/villages/{villageId}/history/overview`  | editor, verifier, admin | Requires `expectedVersion`; optional `sourceId` (omit to keep, `null` to clear); editors only on their own villages |
+| GET    | `/villages/{villageId}/historical-events` | public / staff          | Public sees verified only; editor+ also sees pending and rejected                                                   |
+| POST   | `/villages/{villageId}/historical-events` | editor, verifier, admin | `sourceId` required                                                                                                 |
+| PATCH  | `/historical-events/{id}`                 | editor, verifier, admin | Requires `expectedVersion`; resets status to `pending`                                                              |
+| POST   | `/historical-events/{id}/verify`          | verifier, admin         | Body `{ expectedVersion }`                                                                                          |
+| POST   | `/historical-events/{id}/reject`          | verifier, admin         | Body `{ expectedVersion, reason }`                                                                                  |
+| DELETE | `/historical-events/{id}`                 | admin                   | `?expectedVersion=`; soft delete, returns 204                                                                       |
+| GET    | `/villages/{villageId}/landmarks`         | public / staff          | Public sees verified only; includes `{ longitude, latitude }`                                                       |
+| POST   | `/villages/{villageId}/landmarks`         | editor, verifier, admin | Optional `location`                                                                                                 |
+| PATCH  | `/landmarks/{id}`                         | editor, verifier, admin | `location: null` clears coordinates                                                                                 |
+| POST   | `/landmarks/{id}/verify` · `/reject`      | verifier, admin         | Review workflow                                                                                                     |
+| DELETE | `/landmarks/{id}`                         | admin                   | Soft delete                                                                                                         |
+| GET    | `/villages/{villageId}/heritage-items`    | public                  | No status column: always visible                                                                                    |
+| POST   | `/villages/{villageId}/heritage-items`    | editor, verifier, admin | `type` ∈ craft / food / practice                                                                                    |
+| PATCH  | `/heritage-items/{id}`                    | editor, verifier, admin | Requires `expectedVersion`                                                                                          |
+| DELETE | `/heritage-items/{id}`                    | admin                   | Soft delete                                                                                                         |
 
 The overview route was moved from `/villages/{villageId}/history/overview` to
 `/api/v1/villages/{villageId}/history/overview` so it matches the PATCH route and
@@ -55,11 +55,11 @@ the existing response shape.
   interpolation.
 - Ordering is deterministic so page windows neither overlap nor skip rows:
 
-| Resource | Order |
-|---|---|
+| Resource          | Order                               |
+| ----------------- | ----------------------------------- |
 | historical events | `event_year ASC NULLS LAST, id ASC` |
-| landmarks | `name ASC, id ASC` |
-| heritage items | `type ASC, name ASC, id ASC` |
+| landmarks         | `name ASC, id ASC`                  |
+| heritage items    | `type ASC, name ASC, id ASC`        |
 
 ## 4. Concurrency and deletion
 
@@ -81,17 +81,22 @@ the existing response shape.
 - Create, update, verify, reject and delete operations write to `audit_logs`
   **inside the same transaction**, so a record change can never exist without its
   audit entry. The landmark audit path is covered by an integration test.
+- The village history overview can reference an optional source
+  (`villages.history_overview_source_id`, migration `1795800000000`). An unknown
+  source returns 400, and clearing the overview also clears its source.
 
 ## 6. Verification performed
 
-| Check | Result |
-|---|---|
-| `npm run build` | passes |
-| `npm run lint` | no findings in History/Heritage code |
-| Unit + validation tests (History, Heritage, pagination, DTOs) | 97 passing |
-| PostgreSQL integration tests (repositories, versioning, soft delete, landmark audit) | 8 passing on PostgreSQL 16.10 + PostGIS 3.7 |
-| End-to-end API checks (RBAC, pagination, 409s, soft delete) | 28 / 28 |
-| k6 smoke test after demo seed + 100 generated rows per table | 11 / 11 checks, 0 % failed requests |
+Total automated tests: **112 passing**, including **9 PostgreSQL integration tests**.
+
+| Check                                                                                | Result                                      |
+| ------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `npm run build`                                                                      | passes                                      |
+| `npm run lint`                                                                       | no findings in History/Heritage code        |
+| Unit + validation tests (History, Heritage, pagination, DTOs)                        | 103 passing                                 |
+| PostgreSQL integration tests (repositories, versioning, soft delete, landmark audit) | 9 passing on PostgreSQL 16.10 + PostGIS 3.7 |
+| End-to-end API checks (RBAC, pagination, 409s, soft delete)                          | 28 / 28                                     |
+| k6 smoke test after demo seed + 100 generated rows per table                         | 11 / 11 checks, 0 % failed requests         |
 
 Observed end-to-end behaviour:
 
@@ -103,12 +108,12 @@ Observed end-to-end behaviour:
 
 ## 7. Seeds and load-test data
 
-| File | Purpose |
-|---|---|
-| `scripts/seed/history-heritage.sql` | Repeatable demo village, source, event, landmark and heritage item (fixed UUIDs) |
-| `scripts/seed/history-heritage-real.sql` | Small **real, sourced** dataset: Battir (UNESCO World Heritage 2014) and Sabastiya (UNESCO), plus Palestinian embroidery (UNESCO ICH 2021) |
-| `scripts/seed/generate-history-heritage.sql` | Generator; `-v rows_per_table=N` inserts N rows per table for pagination and load tests |
-| `test/k6/history-heritage-smoke.js` | Smoke test; walks pages with `size=100` so seed rows are found even after the generator pushes them off page 1 |
+| File                                         | Purpose                                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/seed/history-heritage.sql`          | Repeatable demo village, source, event, landmark and heritage item (fixed UUIDs)                                                           |
+| `scripts/seed/history-heritage-real.sql`     | Small **real, sourced** dataset: Battir (UNESCO World Heritage 2014) and Sabastiya (UNESCO), plus Palestinian embroidery (UNESCO ICH 2021) |
+| `scripts/seed/generate-history-heritage.sql` | Generator; `-v rows_per_table=N` inserts N rows per table for pagination and load tests                                                    |
+| `test/k6/history-heritage-smoke.js`          | Smoke test; walks pages with `size=100` so seed rows are found even after the generator pushes them off page 1                             |
 
 ```bash
 psql "$DATABASE_URL" -f scripts/seed/history-heritage.sql
@@ -132,7 +137,7 @@ Tests:
 
 ```bash
 npm test                                                             # unit + integration (needs the database)
-npm test -- src/history src/heritage src/common/dto                  # module scope
+npm test -- src/modules/history src/modules/heritage src/common/dto                  # module scope
 k6 run test/k6/history-heritage-smoke.js -e BASE_URL=http://localhost:3000
 ```
 
@@ -141,7 +146,7 @@ k6 run test/k6/history-heritage-smoke.js -e BASE_URL=http://localhost:3000
 - Interactive Swagger UI: `http://localhost:3000/api/docs` (wired in `src/main.ts`).
 - Machine-readable OpenAPI: [`docs/api/openapi.json`](../api/openapi.json),
   regenerated with `npm run openapi:export` while the database is reachable.
-- **Apidog:** in the shared Apidog project use *Import → OpenAPI/Swagger* and
+- **Apidog:** in the shared Apidog project use _Import → OpenAPI/Swagger_ and
   upload `docs/api/openapi.json`, or point Apidog at
   `http://localhost:3000/api/docs-json` while the API runs. Re-import after
   endpoint changes; the file is the source of truth for this module's endpoints.
