@@ -1,13 +1,14 @@
+import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 
-import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { AppDataSource } from '../../database/data-source';
+import type { CurrentUserPayload } from '../../../common/decorators/current-user.decorator';
+import { AppDataSource } from '../../../database/data-source';
 import { LandmarksService } from '../../heritage/landmarks.service';
 import { TypeOrmHeritageItemsRepository } from '../../heritage/repositories/typeorm-heritage-items.repository';
 import { TypeOrmLandmarksRepository } from '../../heritage/repositories/typeorm-landmarks.repository';
-import { TypeOrmAuditRepository } from '../../modules/audit/repositories/typeorm-audit.repository';
-import { DatabaseAuditService } from '../../modules/audit/services/database-audit.service';
+import { TypeOrmAuditRepository } from '../../audit/repositories/typeorm-audit.repository';
+import { DatabaseAuditService } from '../../audit/services/database-audit.service';
 import { TypeOrmHistoricalEventsRepository } from '../repositories/typeorm-historical-events.repository';
 
 const actor: CurrentUserPayload = {
