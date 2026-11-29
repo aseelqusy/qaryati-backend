@@ -45,23 +45,32 @@ VALUES
   )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO villages (id, name_ar, name_en, normalized_name, history_overview)
+INSERT INTO villages (
+  id, name_ar, name_en, normalized_name,
+  history_overview, history_overview_source_id
+)
 VALUES
   (
     '3c5d7e90-1a2b-4c3d-8e9f-0a1b2c3d4e01',
     'بتير',
     'Battir',
     'بتير',
-    'قرية تقع جنوب غرب القدس في محافظة بيت لحم، اشتهرت بوديانها الزراعية المدرجة بالحجارة، بعضها مروي لمحاصيل السوق وبعضها بعل لزراعة العنب والزيتون. سُجّلت في قائمة التراث العالمي عام 2014 بقرار طارئ، وأُدرجت أيضاً في قائمة التراث العالمي المهدد بالخطر.'
+    'قرية تقع جنوب غرب القدس في محافظة بيت لحم، اشتهرت بوديانها الزراعية المدرجة بالحجارة، بعضها مروي لمحاصيل السوق وبعضها بعل لزراعة العنب والزيتون. سُجّلت في قائمة التراث العالمي عام 2014 بقرار طارئ، وأُدرجت أيضاً في قائمة التراث العالمي المهدد بالخطر.',
+    '8f1c2a40-5b1e-4f0a-9d2c-7e3b1a6f4c01'
   ),
   (
     '3c5d7e90-1a2b-4c3d-8e9f-0a1b2c3d4e02',
     'سبسطية',
     'Sabastiya',
     'سبسطيه',
-    'موقع تل متعدد الطبقات شمال غرب نابلس، يُعرف بمدينة السامرة القديمة. صار حصناً في العصر الهلنستي، وأعاد هيرودوس تسميته «سبسطية» في العصر الروماني حين تحول إلى مستعمرة رومانية، ثم مقراً لأسقفية في العصر البيزنطي، مع آثار من العصر الصليبي والعثماني.'
+    'موقع تل متعدد الطبقات شمال غرب نابلس، يُعرف بمدينة السامرة القديمة. صار حصناً في العصر الهلنستي، وأعاد هيرودوس تسميته «سبسطية» في العصر الروماني حين تحول إلى مستعمرة رومانية، ثم مقراً لأسقفية في العصر البيزنطي، مع آثار من العصر الصليبي والعثماني.',
+    '8f1c2a40-5b1e-4f0a-9d2c-7e3b1a6f4c03'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET history_overview_source_id = EXCLUDED.history_overview_source_id
+WHERE villages.history_overview_source_id IS NULL
+  AND villages.history_overview = EXCLUDED.history_overview
+  AND villages.deleted_at IS NULL;
 
 INSERT INTO historical_events (id, village_id, title, description, event_year, source_id, status)
 VALUES
