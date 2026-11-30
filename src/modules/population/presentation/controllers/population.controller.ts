@@ -1,3 +1,5 @@
+import { ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiResponse } from '@nestjs/swagger';
 import {
   Controller,
   Get,
@@ -32,6 +34,12 @@ export class PopulationController {
   ) {}
 
   @Get()
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"data":{"type":"array","items":{"type":"object","properties":{"referenceYear":{"type":"integer"},"primary":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"villageId":{"type":"string","format":"uuid"},"value":{"type":"integer","minimum":1,"maximum":2147483647},"referenceYear":{"type":"integer","minimum":1800,"maximum":2026},"sourceId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["pending","verified","rejected"]},"rejectionReason":{"type":"string","nullable":true},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time","nullable":true},"reliability":{"type":"integer","nullable":true}},"required":["id","villageId","value","referenceYear","sourceId","status","rejectionReason","version","updatedAt","reliability"],"nullable":true},"alternatives":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"villageId":{"type":"string","format":"uuid"},"value":{"type":"integer","minimum":1,"maximum":2147483647},"referenceYear":{"type":"integer","minimum":1800,"maximum":2026},"sourceId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["pending","verified","rejected"]},"rejectionReason":{"type":"string","nullable":true},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time","nullable":true},"reliability":{"type":"integer","nullable":true}},"required":["id","villageId","value","referenceYear","sourceId","status","rejectionReason","version","updatedAt","reliability"]}},"hasAlternatives":{"type":"boolean"}},"required":["referenceYear","primary","alternatives","hasAlternatives"]}},"meta":{"type":"object","properties":{"page":{"type":"integer"},"size":{"type":"integer"},"total":{"type":"integer"},"totalPages":{"type":"integer"}},"required":["page","size","total","totalPages"]}},"required":["data","meta"]}})
+  @ApiParam({"name":"villageId","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiQuery({"name":"page","required":false,"schema":{"type":"integer","minimum":1,"default":1}})
+  @ApiQuery({"name":"size","required":false,"schema":{"type":"integer","minimum":1,"default":20,"maximum":100}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
   @UseGuards(OptionalJwtAuthGuard)
   async findAll(
     @Param('villageId', ParseUUIDPipe)
@@ -97,6 +105,10 @@ export class PopulationController {
   }
 
   @Get('growth')
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"array","items":{"type":"object","properties":{"referenceYear":{"type":"integer"},"population":{"type":"integer"},"previousYear":{"type":"integer","nullable":true},"previousPopulation":{"type":"integer","nullable":true},"populationChange":{"type":"integer","nullable":true},"growthPercentage":{"type":"number","nullable":true}},"required":["referenceYear","population","previousYear","previousPopulation","populationChange","growthPercentage"]}}})
+  @ApiParam({"name":"villageId","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
   async getGrowthReport(
     @Param('villageId', ParseUUIDPipe)
     villageId: string,

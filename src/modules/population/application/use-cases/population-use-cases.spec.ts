@@ -415,6 +415,80 @@ describe('Population Use Cases', () => {
   });
 
   describe('ReadPopulationUseCase', () => {
+    it('should batch load unique sources and preserve conflict resolution', async () => {
+  const first = PopulationRecord.create(
+    'record-1',
+    'village-1',
+    5000,
+    2020,
+    'source-1',
+    'editor-1',
+  );
+
+  const second = PopulationRecord.create(
+    'record-2',
+    'village-1',
+    6000,
+    2020,
+    'source-2',
+    'editor-1',
+  );
+
+  const third = PopulationRecord.create(
+    'record-3',
+    'village-1',
+    5500,
+    2021,
+    'source-1',
+    'editor-1',
+  );
+
+  first.verify('verifier-1');
+  second.verify('verifier-1');
+  third.verify('verifier-1');
+
+  repository.findByVillage.mockResolvedValue([
+    first,
+    second,
+    third,
+  ]);
+
+  const batchLookup = {
+    findById: jest.fn(),
+    findByIds: jest.fn().mockResolvedValue([
+      { id: 'source-1', reliability: 5 },
+      { id: 'source-2', reliability: 3 },
+    ]),
+  };
+
+  const batchRead = new ReadPopulationUseCase(
+    repo,
+    villages,
+    batchLookup,
+  );
+
+  const result = await batchRead.execute('village-1');
+
+  expect(batchLookup.findByIds)
+    .toHaveBeenCalledTimes(1);
+
+  expect(batchLookup.findByIds)
+    .toHaveBeenCalledWith(['source-1', 'source-2']);
+
+  expect(batchLookup.findById)
+    .not.toHaveBeenCalled();
+
+  expect(result).toHaveLength(2);
+
+  expect(result[0].primary?.id).toBe('record-1');
+
+  expect(result[0].alternatives[0].id)
+    .toBe('record-2');
+
+  expect(result[0].hasAlternatives).toBe(true);
+
+  expect(result[1].primary?.id).toBe('record-3');
+});
     it('should hide pending records from viewers', async () => {
       const result = await read.execute('village-1');
 

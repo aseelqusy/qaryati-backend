@@ -1,3 +1,5 @@
+import { ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiResponse } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -27,11 +29,6 @@ import { ExpectedVersionDto } from '../../../../common/dto/expected-version.dto'
 import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../auth/guards/roles.guard';
 
-import { CreatePopulationUseCase } from '../../application/use-cases/create-population.use-case';
-import { UpdatePopulationUseCase } from '../../application/use-cases/update-population.use-case';
-import { VerifyPopulationUseCase } from '../../application/use-cases/verify-population.use-case';
-import { RejectPopulationUseCase } from '../../application/use-cases/reject-population.use-case';
-import { DeletePopulationUseCase } from '../../application/use-cases/delete-population.use-case';
 
 import { CreatePopulationDto } from '../dto/create-population.dto';
 import { UpdatePopulationDto } from '../dto/update-population.dto';
@@ -47,6 +44,13 @@ export class PopulationWriteController {
   private readonly writes: PopulationWriteTransactionService,
 ) {}
   @Post('villages/:villageId/population-records')
+  @ApiResponse({"status":201,"description":"Resource created successfully","schema":{"type":"object","properties":{"record":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"villageId":{"type":"string","format":"uuid"},"value":{"type":"integer","minimum":1,"maximum":2147483647},"referenceYear":{"type":"integer","minimum":1800,"maximum":2026},"sourceId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["pending","verified","rejected"]},"rejectionReason":{"type":"string","nullable":true},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time","nullable":true},"reliability":{"type":"integer","nullable":true}},"required":["id","villageId","value","referenceYear","sourceId","status","rejectionReason","version","updatedAt","reliability"]},"warnings":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"fromYear":{"type":"integer"},"toYear":{"type":"integer"},"growthPercentage":{"type":"number"},"message":{"type":"string"}},"required":["code","fromYear","toYear","growthPercentage","message"]}}},"required":["record","warnings"]}})
+  @ApiParam({"name":"villageId","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
+  @ApiResponse({ status: 409, description: 'Duplicate record, invalid state or version conflict' })
   @Roles('editor', 'verifier', 'admin')
   @ApiOperation({ summary: 'Create a population record' })
   async create(
@@ -73,6 +77,13 @@ export class PopulationWriteController {
   }
 
   @Patch('population-records/:id')
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"record":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"villageId":{"type":"string","format":"uuid"},"value":{"type":"integer","minimum":1,"maximum":2147483647},"referenceYear":{"type":"integer","minimum":1800,"maximum":2026},"sourceId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["pending","verified","rejected"]},"rejectionReason":{"type":"string","nullable":true},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time","nullable":true},"reliability":{"type":"integer","nullable":true}},"required":["id","villageId","value","referenceYear","sourceId","status","rejectionReason","version","updatedAt","reliability"]},"warnings":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"fromYear":{"type":"integer"},"toYear":{"type":"integer"},"growthPercentage":{"type":"number"},"message":{"type":"string"}},"required":["code","fromYear","toYear","growthPercentage","message"]}}},"required":["record","warnings"]}})
+  @ApiParam({"name":"id","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
+  @ApiResponse({ status: 409, description: 'Duplicate record, invalid state or version conflict' })
   @Roles('editor', 'verifier', 'admin')
   @ApiOperation({ summary: 'Update a population record' })
   async update(
@@ -101,6 +112,13 @@ export class PopulationWriteController {
   }
 
   @Post('population-records/:id/verify')
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"villageId":{"type":"string","format":"uuid"},"value":{"type":"integer","minimum":1,"maximum":2147483647},"referenceYear":{"type":"integer","minimum":1800,"maximum":2026},"sourceId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["pending","verified","rejected"]},"rejectionReason":{"type":"string","nullable":true},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time","nullable":true},"reliability":{"type":"integer","nullable":true}},"required":["id","villageId","value","referenceYear","sourceId","status","rejectionReason","version","updatedAt","reliability"]}})
+  @ApiParam({"name":"id","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
+  @ApiResponse({ status: 409, description: 'Duplicate record, invalid state or version conflict' })
   @Roles('verifier', 'admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify a population record' })
@@ -124,6 +142,13 @@ export class PopulationWriteController {
   }
 
   @Post('population-records/:id/reject')
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"villageId":{"type":"string","format":"uuid"},"value":{"type":"integer","minimum":1,"maximum":2147483647},"referenceYear":{"type":"integer","minimum":1800,"maximum":2026},"sourceId":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["pending","verified","rejected"]},"rejectionReason":{"type":"string","nullable":true},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time","nullable":true},"reliability":{"type":"integer","nullable":true}},"required":["id","villageId","value","referenceYear","sourceId","status","rejectionReason","version","updatedAt","reliability"]}})
+  @ApiParam({"name":"id","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
+  @ApiResponse({ status: 409, description: 'Duplicate record, invalid state or version conflict' })
   @Roles('verifier', 'admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reject a population record' })
@@ -148,6 +173,14 @@ export class PopulationWriteController {
   }
 
   @Delete('population-records/:id')
+  @ApiResponse({"status":204,"description":"Resource deleted successfully"})
+  @ApiParam({"name":"id","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiQuery({"name":"expectedVersion","required":true,"schema":{"type":"integer","minimum":1}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
+  @ApiResponse({ status: 409, description: 'Duplicate record, invalid state or version conflict' })
   @Roles('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Soft delete a population record' })

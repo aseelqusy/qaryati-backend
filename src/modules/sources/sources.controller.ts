@@ -1,3 +1,5 @@
+import { ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiResponse } from '@nestjs/swagger';
 import {
   Controller,
   Get,
@@ -39,6 +41,10 @@ constructor(
 ) {}
 
   @Get()
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"data":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string","maxLength":255,"pattern":"\\S"},"author":{"type":"string","maxLength":255,"nullable":true},"publisher":{"type":"string","maxLength":255,"nullable":true},"year":{"type":"integer","minimum":1,"maximum":2026,"nullable":true},"url":{"type":"string","format":"uri","nullable":true},"sourceType":{"type":"string","maxLength":50,"pattern":"\\S"},"reliability":{"type":"integer","minimum":1,"maximum":5},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}},"required":["id","title","author","publisher","year","url","sourceType","reliability","createdAt","updatedAt"]}},"meta":{"type":"object","properties":{"page":{"type":"integer"},"size":{"type":"integer"},"total":{"type":"integer"},"totalPages":{"type":"integer"}},"required":["page","size","total","totalPages"]}},"required":["data","meta"]}})
+  @ApiQuery({"name":"page","required":false,"schema":{"type":"integer","minimum":1,"default":1}})
+  @ApiQuery({"name":"size","required":false,"schema":{"type":"integer","minimum":1,"default":20,"maximum":100}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
   @ApiOperation({ summary: 'List sources' })
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe)
@@ -51,6 +57,10 @@ constructor(
   }
 
   @Get(':id')
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string","maxLength":255,"pattern":"\\S"},"author":{"type":"string","maxLength":255,"nullable":true},"publisher":{"type":"string","maxLength":255,"nullable":true},"year":{"type":"integer","minimum":1,"maximum":2026,"nullable":true},"url":{"type":"string","format":"uri","nullable":true},"sourceType":{"type":"string","maxLength":50,"pattern":"\\S"},"reliability":{"type":"integer","minimum":1,"maximum":5},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}},"required":["id","title","author","publisher","year","url","sourceType","reliability","createdAt","updatedAt"]}})
+  @ApiParam({"name":"id","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
   @ApiOperation({ summary: 'Get source by ID' })
   findById(
     @Param('id', ParseUUIDPipe) id: string,
@@ -59,6 +69,10 @@ constructor(
   }
 
   @Post()
+  @ApiResponse({"status":201,"description":"Resource created successfully","schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string","maxLength":255,"pattern":"\\S"},"author":{"type":"string","maxLength":255,"nullable":true},"publisher":{"type":"string","maxLength":255,"nullable":true},"year":{"type":"integer","minimum":1,"maximum":2026,"nullable":true},"url":{"type":"string","format":"uri","nullable":true},"sourceType":{"type":"string","maxLength":50,"pattern":"\\S"},"reliability":{"type":"integer","minimum":1,"maximum":5},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}},"required":["id","title","author","publisher","year","url","sourceType","reliability","createdAt","updatedAt"]}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('editor', 'verifier', 'admin')
   @ApiBearerAuth()
@@ -76,6 +90,12 @@ constructor(
   }
 
   @Patch(':id')
+  @ApiResponse({"status":200,"description":"Successful operation","schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string","maxLength":255,"pattern":"\\S"},"author":{"type":"string","maxLength":255,"nullable":true},"publisher":{"type":"string","maxLength":255,"nullable":true},"year":{"type":"integer","minimum":1,"maximum":2026,"nullable":true},"url":{"type":"string","format":"uri","nullable":true},"sourceType":{"type":"string","maxLength":50,"pattern":"\\S"},"reliability":{"type":"integer","minimum":1,"maximum":5},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}},"required":["id","title","author","publisher","year","url","sourceType","reliability","createdAt","updatedAt"]}})
+  @ApiParam({"name":"id","required":true,"schema":{"type":"string","format":"uuid"}})
+  @ApiResponse({ status: 400, description: 'Invalid request or validation failure' })
+  @ApiResponse({ status: 401, description: 'Authentication required' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @ApiResponse({ status: 404, description: 'Requested resource not found' })
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('editor', 'verifier', 'admin')
   @ApiBearerAuth()
