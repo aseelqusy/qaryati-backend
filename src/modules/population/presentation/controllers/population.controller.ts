@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -8,7 +7,15 @@ import {
   ParseIntPipe,
   DefaultValuePipe,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
+
+import { ApiTags } from '@nestjs/swagger';
+
+import { CurrentUser } from '../../../../common/decorators/current-user.decorator';
+import type { CurrentUserPayload } from '../../../../common/decorators/current-user.decorator';
+
+import { OptionalJwtAuthGuard } from '../../../../common/guards/optional-jwt-auth.guard';
 
 import { ReadPopulationUseCase } from '../../application/use-cases/read-population.use-case';
 
@@ -16,6 +23,7 @@ import { PopulationGrowthUseCase } from '../../application/use-cases/population-
 
 import { PopulationResponseDto } from '../dto/population-response.dto';
 
+@ApiTags('population-records')
 @Controller('api/v1/villages/:villageId/population-records')
 export class PopulationController {
   constructor(
@@ -24,6 +32,7 @@ export class PopulationController {
   ) {}
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   async findAll(
     @Param('villageId', ParseUUIDPipe)
     villageId: string,
@@ -33,6 +42,9 @@ export class PopulationController {
 
     @Query('size', new DefaultValuePipe(20), ParseIntPipe)
     size: number,
+
+    @CurrentUser()
+    actor?: CurrentUserPayload,
   ) {
     if (
       !Number.isSafeInteger(page) ||
@@ -49,7 +61,7 @@ export class PopulationController {
 
     const groups = await this.readPopulation.execute(
       villageId,
-      'viewer',
+      actor?.role ?? 'viewer',
     );
 
     const total = groups.length;
