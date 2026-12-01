@@ -60,7 +60,7 @@ export default function () {
     'search returns array': (r) => r.status === 200 && Array.isArray(r.json()),
   });
 
-  const govRes = http.get(`${baseUrl}/governorates`, {
+  const govRes = http.get(`${baseUrl}/api/v1/governorates`, {
     tags: { endpoint: 'governorates' },
   });
   check(govRes, {

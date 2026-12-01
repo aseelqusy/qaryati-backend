@@ -135,11 +135,23 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Village created"
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a village",
         "tags": [
-          "Villages"
+          "villages"
         ]
       }
     },
@@ -149,11 +161,12 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Nearby villages sorted by distance"
           }
         },
+        "summary": "Find nearby villages within a radius (km)",
         "tags": [
-          "Villages"
+          "villages"
         ]
       }
     },
@@ -163,25 +176,37 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Matching villages sorted by similarity"
           }
         },
+        "summary": "Fuzzy Arabic search for villages by name",
         "tags": [
-          "Villages"
+          "villages"
         ]
       }
     },
-    "/governorates": {
+    "/api/v1/governorates": {
       "get": {
         "operationId": "GovernoratesController_findAll",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GovernorateResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
+        "summary": "List all governorates",
         "tags": [
-          "Governorates"
+          "governorates"
         ]
       },
       "post": {
@@ -199,15 +224,37 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "409": {
+            "description": "Duplicate governorate name"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a governorate",
         "tags": [
-          "Governorates"
+          "governorates"
         ]
       }
     },
-    "/governorates/{id}": {
+    "/api/v1/governorates/{id}": {
       "get": {
         "operationId": "GovernoratesController_findOne",
         "parameters": [
@@ -222,11 +269,22 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Governorate not found"
           }
         },
+        "summary": "Get a governorate by ID",
         "tags": [
-          "Governorates"
+          "governorates"
         ]
       },
       "patch": {
@@ -253,15 +311,40 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Governorate not found"
+          },
+          "409": {
+            "description": "Duplicate governorate name"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a governorate",
         "tags": [
-          "Governorates"
+          "governorates"
         ]
       }
     },
-    "/municipalities": {
+    "/api/v1/municipalities": {
       "get": {
         "operationId": "MunicipalitiesController_findAll",
         "parameters": [
@@ -276,11 +359,22 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MunicipalityResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
+        "summary": "List municipalities (optionally by governorate)",
         "tags": [
-          "Municipalities"
+          "municipalities"
         ]
       },
       "post": {
@@ -298,15 +392,37 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalityResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Governorate not found"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a municipality",
         "tags": [
-          "Municipalities"
+          "municipalities"
         ]
       }
     },
-    "/municipalities/{id}": {
+    "/api/v1/municipalities/{id}": {
       "get": {
         "operationId": "MunicipalitiesController_findOne",
         "parameters": [
@@ -321,11 +437,22 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalityResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Municipality not found"
           }
         },
+        "summary": "Get a municipality by ID",
         "tags": [
-          "Municipalities"
+          "municipalities"
         ]
       },
       "patch": {
@@ -352,15 +479,37 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalityResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Municipality or governorate not found"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a municipality",
         "tags": [
-          "Municipalities"
+          "municipalities"
         ]
       }
     },
-    "/villages/{villageId}/names": {
+    "/api/v1/villages/{villageId}/names": {
       "get": {
         "operationId": "VillageNamesController_findAll",
         "parameters": [
@@ -383,11 +532,25 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VillageNameResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found"
           }
         },
+        "summary": "List alternate/historical names for a village",
         "tags": [
-          "VillageNames"
+          "village-names"
         ]
       },
       "post": {
@@ -414,15 +577,40 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageNameResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Village or source not found"
+          },
+          "409": {
+            "description": "Duplicate name for village"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an alternate/historical name to a village",
         "tags": [
-          "VillageNames"
+          "village-names"
         ]
       }
     },
-    "/villages/{villageId}/names/{nameId}": {
+    "/api/v1/villages/{villageId}/names/{nameId}": {
       "patch": {
         "operationId": "VillageNamesController_update",
         "parameters": [
@@ -455,11 +643,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageNameResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Village name or source not found"
+          },
+          "409": {
+            "description": "Duplicate name for village"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a village name entry",
         "tags": [
-          "VillageNames"
+          "village-names"
         ]
       },
       "delete": {
@@ -484,15 +697,30 @@
         ],
         "responses": {
           "204": {
-            "description": ""
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Village name not found"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a village name entry",
         "tags": [
-          "VillageNames"
+          "village-names"
         ]
       }
     },
-    "/villages/{villageId}/relations": {
+    "/api/v1/villages/{villageId}/relations": {
       "get": {
         "operationId": "VillageRelationsController_findAll",
         "parameters": [
@@ -515,11 +743,25 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VillageRelationResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found"
           }
         },
+        "summary": "List relations for a village",
         "tags": [
-          "VillageRelations"
+          "village-relations"
         ]
       },
       "post": {
@@ -546,15 +788,43 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageRelationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Self-relation is not allowed"
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Village not found"
+          },
+          "409": {
+            "description": "Duplicate relation"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a relation between two villages",
         "tags": [
-          "VillageRelations"
+          "village-relations"
         ]
       }
     },
-    "/villages/{villageId}/relations/{relationId}": {
+    "/api/v1/villages/{villageId}/relations/{relationId}": {
       "patch": {
         "operationId": "VillageRelationsController_update",
         "parameters": [
@@ -587,11 +857,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageRelationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Relation not found"
+          },
+          "409": {
+            "description": "Duplicate relation type"
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a village relation",
         "tags": [
-          "VillageRelations"
+          "village-relations"
         ]
       },
       "delete": {
@@ -616,11 +911,112 @@
         ],
         "responses": {
           "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Relation not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a village relation",
+        "tags": [
+          "village-relations"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": ""
           }
         },
         "tags": [
-          "VillageRelations"
+          "Auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/audit-logs": {
+      "get": {
+        "operationId": "AuditController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Audit"
         ]
       }
     },
@@ -721,78 +1117,6 @@
         },
         "tags": [
           "Population"
-        ]
-      }
-    },
-    "/auth/login": {
-      "post": {
-        "operationId": "AuthController_login",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
-    "/auth/refresh": {
-      "post": {
-        "operationId": "AuthController_refresh",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "operationId": "AuthController_logout",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Auth"
         ]
       }
     },
@@ -948,20 +1272,6 @@
         },
         "tags": [
           "Users"
-        ]
-      }
-    },
-    "/audit-logs": {
-      "get": {
-        "operationId": "AuditController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Audit"
         ]
       }
     },
@@ -2010,11 +2320,19 @@
         "type": "object",
         "properties": {}
       },
+      "GovernorateResponseDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CreateGovernorateDto": {
         "type": "object",
         "properties": {}
       },
       "UpdateGovernorateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MunicipalityResponseDto": {
         "type": "object",
         "properties": {}
       },
@@ -2026,11 +2344,19 @@
         "type": "object",
         "properties": {}
       },
+      "VillageNameResponseDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CreateVillageNameDto": {
         "type": "object",
         "properties": {}
       },
       "UpdateVillageNameDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "VillageRelationResponseDto": {
         "type": "object",
         "properties": {}
       },

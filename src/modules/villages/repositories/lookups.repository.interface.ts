@@ -1,3 +1,4 @@
+import type { EntityManager } from 'typeorm';
 import { GovernorateEntity } from '../entities/governorate.entity';
 import { MunicipalityEntity } from '../entities/municipality.entity';
 
@@ -13,14 +14,22 @@ export interface ILookupsRepository {
   ): Promise<GovernorateEntity | null>;
   createGovernorate(
     data: Partial<GovernorateEntity>,
+    manager?: EntityManager,
   ): Promise<GovernorateEntity>;
-  saveGovernorate(entity: GovernorateEntity): Promise<GovernorateEntity>;
+  saveGovernorate(
+    entity: GovernorateEntity,
+    manager?: EntityManager,
+  ): Promise<GovernorateEntity>;
 
   // Municipalities
   findMunicipalities(governorateId?: string): Promise<MunicipalityEntity[]>;
   findMunicipalityById(id: string): Promise<MunicipalityEntity | null>;
   createMunicipality(
     data: Partial<MunicipalityEntity>,
+    manager?: EntityManager,
   ): Promise<MunicipalityEntity>;
-  saveMunicipality(entity: MunicipalityEntity): Promise<MunicipalityEntity>;
+  saveMunicipality(
+    entity: MunicipalityEntity,
+    manager?: EntityManager,
+  ): Promise<MunicipalityEntity>;
 }
