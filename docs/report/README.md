@@ -8,7 +8,7 @@ index the team merges into during the week 6 session.
 | Section                               | Owner        | File                                       | Status      |
 | ------------------------------------- | ------------ | ------------------------------------------ | ----------- |
 | Authentication, users and audit       | Member 1     | `security.md`                              | pending     |
-| Villages, names, relations and search | Member 2     | `villages.md`                              | pending     |
+| **Villages, names, relations and search** | **Member 2** | [villages.md](villages.md)                 | **written** |
 | Population records and sources        | Member 3     | `population.md`                            | pending     |
 | **History and Heritage**              | **Member 4** | [history-heritage.md](history-heritage.md) | **written** |
 | Geocoding, economy and health         | Member 5     | `integration.md`                           | pending     |
