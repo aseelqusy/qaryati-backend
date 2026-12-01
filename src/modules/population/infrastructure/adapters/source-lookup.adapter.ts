@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { Repository, IsNull, In } from 'typeorm';
 
 import { SourceEntity } from '../../../sources/entities/source.entity';
 
@@ -38,5 +38,27 @@ export class SourceLookupAdapter
       id: source.id,
       reliability: source.reliability,
     };
+  }
+
+  async findByIds(sourceIds: string[]): Promise<SourceInfo[]> {
+    if (sourceIds.length === 0) {
+      return [];
+    }
+
+    const sources = await this.repository.find({
+      where: {
+        id: In(sourceIds),
+        deletedAt: IsNull(),
+      },
+      select: {
+        id: true,
+        reliability: true,
+      },
+    });
+
+    return sources.map((source) => ({
+      id: source.id,
+      reliability: source.reliability,
+    }));
   }
 }
