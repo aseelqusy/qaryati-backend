@@ -20,6 +20,8 @@ import { RefreshTokenService } from './application/refresh-token.service';
 
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { Throttle, minutes } from '@nestjs/throttler';
+
 
 @Controller('auth')
 @UsePipes(
@@ -37,8 +39,9 @@ export class AuthController {
   ) {}
 
   @Post('login')
-  @HttpCode(HttpStatus.OK)
-  async login(
+@HttpCode(HttpStatus.OK)
+@Throttle({ default: { limit: 5, ttl: minutes(1) } })
+async login(
     @Body() dto: LoginDto,
   ): Promise<LoginResult> {
     try {

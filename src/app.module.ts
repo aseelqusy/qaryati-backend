@@ -11,6 +11,9 @@ import { SourcesModule } from './modules/sources/sources.module';
 import { PopulationModule } from './modules/population/population.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { LoggingModule } from './modules/logging/logging.module';
+import { RateLimitingModule } from './modules/rate-limiting/rate-limiting.module';
+
 
 @Module({
   imports: [
@@ -49,6 +52,9 @@ import { UsersModule } from './modules/users/users.module';
     PopulationModule,
     AuthModule,
     UsersModule,
+    LoggingModule,
+    RateLimitingModule,
+
   ],
 
   controllers: [AppController],

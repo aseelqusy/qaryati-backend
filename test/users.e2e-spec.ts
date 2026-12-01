@@ -1,4 +1,5 @@
-﻿import { INestApplication } from '@nestjs/common';
+﻿
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -40,12 +41,20 @@ describe('UsersController (e2e)', () => {
     });
 
     const savedUser = await usersRepository.save(user);
+
     createdUserIds.push(savedUser.id);
 
     return savedUser;
   };
 
   beforeAll(async () => {
+    // Safety: only use the dedicated test database.
+    if (process.env.DB_NAME !== 'qaryati_test_db') {
+      throw new Error(
+        'Users E2E tests must use qaryati_test_db',
+      );
+    }
+
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -56,6 +65,17 @@ describe('UsersController (e2e)', () => {
     usersRepository = app.get<Repository<UserEntity>>(
       getRepositoryToken(UserEntity),
     );
+
+    // Verify the actual PostgreSQL database.
+    const dbResult = await usersRepository.query(
+      'SELECT current_database() AS name',
+    );
+
+    if (dbResult[0]?.name !== 'qaryati_test_db') {
+      throw new Error(
+        'Wrong database: expected qaryati_test_db',
+      );
+    }
 
     const admin = await createUser(
       `e2e-admin-${runId}@qaryati.local`,
@@ -100,13 +120,115 @@ describe('UsersController (e2e)', () => {
 
   afterAll(async () => {
     try {
-      if (createdUserIds.length > 0) {
+      if (usersRepository && createdUserIds.length > 0) {
         await usersRepository.delete(createdUserIds);
       }
     } finally {
       await app?.close();
     }
   });
+
+  // --------------------------------------------------
+  // POST /users - Admin user creation
+  // --------------------------------------------------
+
+  describe('POST /users', () => {
+    it('should allow admin to create a user and record audit', async () => {
+      const email = `created-${randomUUID()}@test.local`;
+      const requestId = randomUUID();
+
+      const response = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('x-request-id', requestId)
+        .send({
+          email,
+          password,
+          role: 'editor',
+        })
+        .expect(201);
+
+      expect(response.body.email).toBe(email);
+      expect(response.body.role).toBe('editor');
+      expect(response.body.isActive).toBe(true);
+
+      expect(response.body).toHaveProperty('id');
+
+      // Never expose a password or password hash.
+      expect(response.body).not.toHaveProperty(
+        'passwordHash',
+      );
+
+      expect(response.body).not.toHaveProperty(
+        'password',
+      );
+
+      // Track the test user for cleanup.
+      createdUserIds.push(response.body.id);
+
+      // Verify the user was actually saved in PostgreSQL.
+      const savedUser = await usersRepository.findOneBy({
+        id: response.body.id,
+      });
+
+      expect(savedUser).not.toBeNull();
+      expect(savedUser?.email).toBe(email);
+      expect(savedUser?.role).toBe('editor');
+      expect(savedUser?.isActive).toBe(true);
+
+      // The saved password must be hashed.
+      expect(savedUser?.passwordHash).not.toBe(password);
+
+      expect(
+        await passwordHasher.verify(
+          savedUser!.passwordHash,
+          password,
+        ),
+      ).toBe(true);
+
+      // Verify CREATE_USER was recorded in Audit.
+      const auditRows = await usersRepository.query(
+        `SELECT action, entity, entity_id, request_id
+         FROM audit_logs
+         WHERE request_id = $1`,
+        [requestId],
+      );
+
+      expect(auditRows).toHaveLength(1);
+
+      expect(auditRows[0].action).toBe('CREATE_USER');
+      expect(auditRows[0].entity).toBe('users');
+
+      expect(auditRows[0].entity_id).toBe(
+        response.body.id,
+      );
+
+      expect(auditRows[0].request_id).toBe(
+        requestId,
+      );
+
+      // Verify HTTP and Audit share one Correlation ID.
+      expect(response.headers['x-request-id']).toBe(
+        requestId,
+      );
+    });
+
+    it('should reject viewer user creation', async () => {
+      await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${viewerToken}`)
+        .send({
+          email: `blocked-${randomUUID()}@test.local`,
+          password,
+          role: 'admin',
+        })
+        .expect(403);
+    });
+  });
+
+  // --------------------------------------------------
+  // GET /users
+  // --------------------------------------------------
 
   describe('GET /users', () => {
     it('should reject requests without a token', async () => {
@@ -142,6 +264,10 @@ describe('UsersController (e2e)', () => {
     });
   });
 
+  // --------------------------------------------------
+  // GET /users/:id
+  // --------------------------------------------------
+
   describe('GET /users/:id', () => {
     it('should return a user by ID', async () => {
       const response = await request(app.getHttpServer())
@@ -150,7 +276,10 @@ describe('UsersController (e2e)', () => {
         .expect(200);
 
       expect(response.body.id).toBe(targetUser.id);
-      expect(response.body).not.toHaveProperty('passwordHash');
+
+      expect(response.body).not.toHaveProperty(
+        'passwordHash',
+      );
     });
 
     it('should reject an invalid UUID', async () => {
@@ -168,6 +297,10 @@ describe('UsersController (e2e)', () => {
     });
   });
 
+  // --------------------------------------------------
+  // PATCH /users/:id
+  // --------------------------------------------------
+
   describe('PATCH /users/:id', () => {
     it('should update email successfully', async () => {
       const newEmail = `updated-${runId}@qaryati.local`;
@@ -179,7 +312,10 @@ describe('UsersController (e2e)', () => {
         .expect(200);
 
       expect(response.body.email).toBe(newEmail);
-      expect(response.body).not.toHaveProperty('passwordHash');
+
+      expect(response.body).not.toHaveProperty(
+        'passwordHash',
+      );
     });
 
     it('should reject an invalid email', async () => {
@@ -202,10 +338,16 @@ describe('UsersController (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${viewerToken}`)
-        .send({ email: `blocked-${runId}@qaryati.local` })
+        .send({
+          email: `blocked-${runId}@qaryati.local`,
+        })
         .expect(403);
     });
   });
+
+  // --------------------------------------------------
+  // PATCH /users/:id/role
+  // --------------------------------------------------
 
   describe('PATCH /users/:id/role', () => {
     it('should update user role successfully', async () => {
@@ -234,6 +376,10 @@ describe('UsersController (e2e)', () => {
         .expect(403);
     });
   });
+
+  // --------------------------------------------------
+  // PATCH /users/:id/status
+  // --------------------------------------------------
 
   describe('PATCH /users/:id/status', () => {
     it('should deactivate a user successfully', async () => {
@@ -272,6 +418,10 @@ describe('UsersController (e2e)', () => {
         .expect(403);
     });
   });
+
+  // --------------------------------------------------
+  // DELETE /users/:id
+  // --------------------------------------------------
 
   describe('DELETE /users/:id', () => {
     it('should reject viewer access', async () => {

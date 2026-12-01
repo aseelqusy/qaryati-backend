@@ -17,7 +17,6 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 
-import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 
 import { UsersService } from './users.service';
@@ -49,32 +48,29 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly usersAuditService: UsersAuditService,
   ) {}
+private getAuditContext(request: Request): AuditContext {
+  const user = request.user as
+    | { id?: string }
+    | undefined;
 
-  private getAuditContext(request: Request): AuditContext {
-    const user = request.user as
-      | { id?: string }
-      | undefined;
-
-    if (!user?.id) {
-      throw new UnauthorizedException(
-        'Authenticated user not found',
-      );
-    }
-
-    const header = request.headers['x-request-id'];
-
-    const requestId =
-      typeof header === 'string' &&
-      header.trim().length > 0 &&
-      header.length <= 255
-        ? header
-        : randomUUID();
-
-    return {
-      actorId: user.id,
-      requestId,
-    };
+  if (!user?.id) {
+    throw new UnauthorizedException(
+      'Authenticated user not found',
+    );
   }
+
+  const requestId = request.id;
+
+  if (typeof requestId !== 'string') {
+    throw new Error('Request ID is missing');
+  }
+
+  return {
+    actorId: user.id,
+    requestId,
+  };
+}
+
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
