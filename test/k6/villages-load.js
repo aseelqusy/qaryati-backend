@@ -4,6 +4,8 @@ import { Trend } from 'k6/metrics';
 
 const baseUrl = __ENV.BASE_URL || 'http://localhost:3000';
 
+const listDuration = new Trend('villages_list_duration', true);
+const detailDuration = new Trend('villages_detail_duration', true);
 const nearbyDuration = new Trend('villages_nearby_duration', true);
 const searchDuration = new Trend('villages_search_duration', true);
 
@@ -27,45 +29,71 @@ const searchQueries = [
 
 export const options = {
   stages: [
-    { duration: '10s', target: 10 },
-    { duration: '20s', target: 20 },
-    { duration: '5s', target: 0 },
+    { duration: '10s', target: 15 },
+    { duration: '25s', target: 30 },
+    { duration: '10s', target: 0 },
   ],
   thresholds: {
     checks: ['rate==1'],
     http_req_failed: ['rate<0.01'],
+    villages_list_duration: ['p(95)<200'],
+    villages_detail_duration: ['p(95)<150'],
     villages_nearby_duration: ['p(95)<200'],
     villages_search_duration: ['p(95)<200'],
   },
 };
 
-export default function () {
-  const point = nearbySamples[Math.floor(Math.random() * nearbySamples.length)];
-  const nearbyUrl = `${baseUrl}/api/v1/villages/nearby?lat=${point.lat}&lng=${point.lng}&radiusKm=${point.radiusKm}`;
-  const nearbyRes = http.get(nearbyUrl, { tags: { endpoint: 'nearby' } });
-  nearbyDuration.add(nearbyRes.timings.duration);
+export function setup() {
+  const res = http.get(`${baseUrl}/api/v1/villages?page=1&limit=25`);
+  const body = res.status === 200 ? res.json() : null;
+  const ids = Array.isArray(body?.data) ? body.data.map((v) => v.id) : [];
+  return { villageIds: ids };
+}
 
+export default function (data) {
+  const page = (Math.floor(Math.random() * 5) + 1);
+  const listRes = http.get(
+    `${baseUrl}/api/v1/villages?page=${page}&limit=20`,
+    { tags: { endpoint: 'list' } },
+  );
+  listDuration.add(listRes.timings.duration);
+  check(listRes, {
+    'list returns HTTP 200': (r) => r.status === 200,
+  });
+
+  if (data.villageIds.length > 0) {
+    const id =
+      data.villageIds[Math.floor(Math.random() * data.villageIds.length)];
+    const detailRes = http.get(`${baseUrl}/api/v1/villages/${id}`, {
+      tags: { endpoint: 'detail' },
+    });
+    detailDuration.add(detailRes.timings.duration);
+    check(detailRes, {
+      'detail returns HTTP 200': (r) => r.status === 200,
+    });
+  }
+
+  const point = nearbySamples[Math.floor(Math.random() * nearbySamples.length)];
+  const nearbyRes = http.get(
+    `${baseUrl}/api/v1/villages/nearby?lat=${point.lat}&lng=${point.lng}&radiusKm=${point.radiusKm}`,
+    { tags: { endpoint: 'nearby' } },
+  );
+  nearbyDuration.add(nearbyRes.timings.duration);
   check(nearbyRes, {
     'nearby returns HTTP 200': (r) => r.status === 200,
     'nearby returns array': (r) => r.status === 200 && Array.isArray(r.json()),
   });
 
   const term = searchQueries[Math.floor(Math.random() * searchQueries.length)];
-  const searchUrl = `${baseUrl}/api/v1/villages/search?q=${encodeURIComponent(term)}`;
-  const searchRes = http.get(searchUrl, { tags: { endpoint: 'search' } });
+  const searchRes = http.get(
+    `${baseUrl}/api/v1/villages/search?q=${encodeURIComponent(term)}`,
+    { tags: { endpoint: 'search' } },
+  );
   searchDuration.add(searchRes.timings.duration);
-
   check(searchRes, {
     'search returns HTTP 200': (r) => r.status === 200,
     'search returns array': (r) => r.status === 200 && Array.isArray(r.json()),
   });
 
-  const govRes = http.get(`${baseUrl}/api/v1/governorates`, {
-    tags: { endpoint: 'governorates' },
-  });
-  check(govRes, {
-    'governorates returns HTTP 200': (r) => r.status === 200,
-  });
-
-  sleep(0.2);
+  sleep(0.1);
 }
