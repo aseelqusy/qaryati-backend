@@ -9,6 +9,8 @@ import { VillageNameEntity } from './entities/village-name.entity';
 import { VillageRelationEntity } from './entities/village-relation.entity';
 import { VillagesController } from './villages.controller';
 import { VillagesService } from './villages.service';
+import { VILLAGES_REPOSITORY } from './repositories/villages.repository.interface';
+import { TypeOrmVillagesRepository } from './repositories/typeorm-villages.repository';
 import { GovernoratesController } from './governorates.controller';
 import { MunicipalitiesController } from './municipalities.controller';
 import { LookupsService } from './lookups.service';
@@ -44,6 +46,10 @@ import { TypeOrmVillageRelationsRepository } from './repositories/typeorm-villag
   ],
   providers: [
     VillagesService,
+    {
+      provide: VILLAGES_REPOSITORY,
+      useClass: TypeOrmVillagesRepository,
+    },
     LookupsService,
     {
       provide: LOOKUPS_REPOSITORY,

@@ -21,9 +21,24 @@ interface VillageResponse {
   nameAr: string;
   nameEn: string;
   normalizedName: string;
+  governorateId: string | null;
+  municipalityId: string | null;
+  elevationM: number | null;
+  areaKm2: number | null;
+  version: number;
   location: {
     type: string;
     coordinates: [number, number];
+  } | null;
+}
+
+interface PaginatedVillagesResponse {
+  data: VillageResponse[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
   };
 }
 
@@ -71,6 +86,8 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
   let dataSource: DataSource;
   let usersRepository: Repository<UserEntity>;
 
+  let adminId: string;
+  let adminToken: string;
   let editorId: string;
   let editorToken: string;
   let viewerToken: string;
@@ -146,9 +163,12 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
       getRepositoryToken(UserEntity),
     );
 
+    const admin = await createAndLogin('admin');
     const editor = await createAndLogin('editor');
     const viewer = await createAndLogin('viewer');
 
+    adminId = admin.id;
+    adminToken = admin.token;
     editorId = editor.id;
     editorToken = editor.token;
     viewerToken = viewer.token;
@@ -198,7 +218,7 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
         .expect(403);
     });
 
-    it('creates villages as editor with PostGIS Point [lng, lat], normalized Arabic name, and audit log', async () => {
+    it('creates villages as editor with PostGIS Point [lng, lat], normalized Arabic name, version 1, and audit log', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/villages')
         .set('Authorization', `Bearer ${editorToken}`)
@@ -210,6 +230,7 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
       expect(body.nameAr).toBe(primaryVillagePayload.nameAr);
       expect(body.nameEn).toBe(primaryVillagePayload.nameEn);
       expect(body.normalizedName).toBeDefined();
+      expect(body.version).toBe(1);
       expect(body.location).toEqual({
         type: 'Point',
         coordinates: [
@@ -248,6 +269,42 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
           latitude: 120,
           longitude: 200,
         })
+        .expect(400);
+    });
+  });
+
+  describe('GET /api/v1/villages & GET /api/v1/villages/:id', () => {
+    it('returns paginated list of villages with metadata', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/villages')
+        .query({ page: 1, limit: 5 })
+        .expect(200);
+
+      const body = res.body as PaginatedVillagesResponse;
+      expect(Array.isArray(body.data)).toBe(true);
+      expect(body.data.length).toBeGreaterThan(0);
+      expect(body.data.length).toBeLessThanOrEqual(5);
+      expect(body.meta.page).toBe(1);
+      expect(body.meta.limit).toBe(5);
+      expect(body.meta.total).toBeGreaterThanOrEqual(2);
+      expect(body.meta.totalPages).toBe(Math.ceil(body.meta.total / 5));
+    });
+
+    it('fetches a single village by UUID and returns 404 for unknown UUID', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/villages/${primaryVillageId}`)
+        .expect(200);
+
+      const body = res.body as VillageResponse;
+      expect(body.id).toBe(primaryVillageId);
+      expect(body.version).toBe(1);
+
+      await request(app.getHttpServer())
+        .get(`/api/v1/villages/${randomUUID()}`)
+        .expect(404);
+
+      await request(app.getHttpServer())
+        .get('/api/v1/villages/not-a-uuid')
         .expect(400);
     });
   });
@@ -304,6 +361,56 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
         .get('/api/v1/villages/search')
         .query({ q: '' })
         .expect(400);
+    });
+  });
+
+  describe('PATCH /api/v1/villages/:id (Optimistic Locking & Audit)', () => {
+    it('rejects viewer role with HTTP 403 and missing version with HTTP 400', async () => {
+      await request(app.getHttpServer())
+        .patch(`/api/v1/villages/${primaryVillageId}`)
+        .set('Authorization', `Bearer ${viewerToken}`)
+        .send({ version: 1, elevationM: 790 })
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/villages/${primaryVillageId}`)
+        .set('Authorization', `Bearer ${editorToken}`)
+        .send({ elevationM: 790 })
+        .expect(400);
+    });
+
+    it('updates village with matching version, increments version, logs audit, and rejects stale version with 409', async () => {
+      const updatedNameEn = `Updated Integration Village ${runSuffix}`;
+      const patchRes = await request(app.getHttpServer())
+        .patch(`/api/v1/villages/${primaryVillageId}`)
+        .set('Authorization', `Bearer ${editorToken}`)
+        .send({
+          version: 1,
+          nameEn: updatedNameEn,
+          elevationM: 795,
+        })
+        .expect(200);
+
+      const updated = patchRes.body as VillageResponse;
+      expect(updated.nameEn).toBe(updatedNameEn);
+      expect(updated.elevationM).toBe(795);
+      expect(updated.version).toBe(2);
+
+      // Reusing stale version 1 must fail with 409 Conflict
+      await request(app.getHttpServer())
+        .patch(`/api/v1/villages/${primaryVillageId}`)
+        .set('Authorization', `Bearer ${editorToken}`)
+        .send({
+          version: 1,
+          elevationM: 800,
+        })
+        .expect(409);
+
+      const auditRows: Array<{ action: string }> = await dataSource.query(
+        `SELECT action FROM audit_logs WHERE entity_id = $1 AND action = 'update' AND user_id = $2`,
+        [primaryVillageId, editorId],
+      );
+      expect(auditRows.length).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -493,6 +600,44 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
         )
         .set('Authorization', `Bearer ${editorToken}`)
         .expect(204);
+    });
+  });
+
+  describe('DELETE /api/v1/villages/:id (Admin-only Soft Delete & Audit)', () => {
+    it('rejects viewer and editor with HTTP 403', async () => {
+      await request(app.getHttpServer())
+        .delete(`/api/v1/villages/${neighborVillageId}`)
+        .set('Authorization', `Bearer ${viewerToken}`)
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/villages/${neighborVillageId}`)
+        .set('Authorization', `Bearer ${editorToken}`)
+        .expect(403);
+    });
+
+    it('soft deletes village as admin, hides it from GET, and writes delete audit log', async () => {
+      await request(app.getHttpServer())
+        .delete(`/api/v1/villages/${neighborVillageId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(204);
+
+      await request(app.getHttpServer())
+        .get(`/api/v1/villages/${neighborVillageId}`)
+        .expect(404);
+
+      const rows: Array<{ deleted_at: Date | null }> = await dataSource.query(
+        'SELECT deleted_at FROM villages WHERE id = $1',
+        [neighborVillageId],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0].deleted_at).not.toBeNull();
+
+      const auditRows: Array<{ action: string }> = await dataSource.query(
+        `SELECT action FROM audit_logs WHERE entity_id = $1 AND action = 'delete' AND user_id = $2`,
+        [neighborVillageId, adminId],
+      );
+      expect(auditRows.length).toBeGreaterThanOrEqual(1);
     });
   });
 });
