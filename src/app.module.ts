@@ -11,7 +11,7 @@ import { SourcesModule } from './modules/sources/sources.module';
 import { PopulationModule } from './modules/population/population.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
-
+import { EconomyModule } from './modules/economy/economy.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -49,6 +49,7 @@ import { UsersModule } from './modules/users/users.module';
     PopulationModule,
     AuthModule,
     UsersModule,
+    EconomyModule,
   ],
 
   controllers: [AppController],
