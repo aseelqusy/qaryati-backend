@@ -1,4 +1,11 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { EconomicActivityEntity } from './entities/economic-activity.entity';
 import { CreateEconomicActivityDto } from './dto/create-economic-activity.dto';
 import { UpdateEconomicActivityDto } from './dto/update-economic-activity.dto';
@@ -43,8 +50,19 @@ export class EconomicActivitiesService {
   async update(
     id: string,
     dto: UpdateEconomicActivityDto,
+    userId: string,
+    role: CurrentUserPayload['role'],
   ): Promise<EconomicActivityEntity> {
-    await this.ensureActivityExists(id);
+    if (!Object.values(dto).some((value) => value !== undefined)) {
+      throw new BadRequestException('No fields provided for update');
+    }
+
+    const activity = await this.ensureActivityExists(id);
+
+    if (role === 'editor' && activity.createdBy !== userId) {
+      throw new ForbiddenException('Editors can only update their own records');
+    }
+
     const updated = await this.repository.update(id, dto);
     if (!updated) throw new NotFoundException('Economic activity not found');
     return updated;
@@ -61,9 +79,13 @@ export class EconomicActivitiesService {
     }
   }
 
-  private async ensureActivityExists(id: string): Promise<void> {
-    if (!(await this.repository.findById(id))) {
+  private async ensureActivityExists(
+    id: string,
+  ): Promise<EconomicActivityEntity> {
+    const activity = await this.repository.findById(id);
+    if (!activity) {
       throw new NotFoundException('Economic activity not found');
     }
+    return activity;
   }
 }

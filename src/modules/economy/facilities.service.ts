@@ -1,4 +1,11 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { FacilityEntity } from './entities/facility.entity';
 import { CreateFacilityDto } from './dto/create-facility.dto';
 import { UpdateFacilityDto } from './dto/update-facility.dto';
@@ -34,8 +41,22 @@ export class FacilitiesService {
     return this.repository.create({ ...dto, villageId, createdBy: userId });
   }
 
-  async update(id: string, dto: UpdateFacilityDto): Promise<FacilityEntity> {
-    await this.ensureFacilityExists(id);
+  async update(
+    id: string,
+    dto: UpdateFacilityDto,
+    userId: string,
+    role: CurrentUserPayload['role'],
+  ): Promise<FacilityEntity> {
+    if (!Object.values(dto).some((value) => value !== undefined)) {
+      throw new BadRequestException('No fields provided for update');
+    }
+
+    const facility = await this.ensureFacilityExists(id);
+
+    if (role === 'editor' && facility.createdBy !== userId) {
+      throw new ForbiddenException('Editors can only update their own records');
+    }
+
     const updated = await this.repository.update(id, dto);
     if (!updated) throw new NotFoundException('Facility not found');
     return updated;
@@ -52,9 +73,11 @@ export class FacilitiesService {
     }
   }
 
-  private async ensureFacilityExists(id: string): Promise<void> {
-    if (!(await this.repository.findById(id))) {
+  private async ensureFacilityExists(id: string): Promise<FacilityEntity> {
+    const facility = await this.repository.findById(id);
+    if (!facility) {
       throw new NotFoundException('Facility not found');
     }
+    return facility;
   }
 }
