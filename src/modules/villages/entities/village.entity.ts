@@ -62,6 +62,9 @@ export class VillageEntity extends BaseEntity {
   @Column({ name: 'history_overview', type: 'text', nullable: true })
   historyOverview?: string;
 
+  @Column({ name: 'history_overview_source_id', type: 'uuid', nullable: true })
+  historyOverviewSourceId?: string | null;
+
   @VersionColumn({ name: 'version', default: 1 })
   version: number;
 
