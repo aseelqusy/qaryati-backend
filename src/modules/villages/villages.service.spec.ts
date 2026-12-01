@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { AuditService } from '../../common/audit/audit-service.port';
+import type { RedisCacheService } from '../../common/cache/redis-cache.service';
 import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import type { VillageEntity } from './entities/village.entity';
 import type {
@@ -27,6 +28,12 @@ describe('VillagesService', () => {
   const searchByNormalizedNameMock = jest.fn();
   const recordAuditMock = jest.fn();
 
+  const cacheGetMock = jest.fn();
+  const cacheSetMock = jest.fn();
+  const cacheDelMock = jest.fn();
+  const cacheGetVersionMock = jest.fn();
+  const cacheBumpVersionMock = jest.fn();
+
   const fakeManager = {} as EntityManager;
 
   const actor: CurrentUserPayload = {
@@ -42,8 +49,8 @@ describe('VillagesService', () => {
     nameAr: 'بِيرزَيت',
     nameEn: 'Birzeit',
     normalizedName: 'بيرزيت',
-    governorateId: null,
-    municipalityId: null,
+    governorateId: undefined,
+    municipalityId: undefined,
     location: { type: 'Point', coordinates: [35.1987, 31.9712] },
     elevationM: 780,
     areaKm2: 4.5,
@@ -52,13 +59,18 @@ describe('VillagesService', () => {
     version: 1,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    deletedAt: null,
+    deletedAt: undefined,
     ...overrides,
   });
 
   beforeEach(() => {
     jest.resetAllMocks();
     recordAuditMock.mockResolvedValue(undefined);
+    cacheGetMock.mockResolvedValue(null);
+    cacheSetMock.mockResolvedValue(undefined);
+    cacheDelMock.mockResolvedValue(undefined);
+    cacheGetVersionMock.mockResolvedValue('0');
+    cacheBumpVersionMock.mockResolvedValue(undefined);
 
     const villagesRepo: IVillagesRepository = {
       governorateExists: governorateExistsMock,
@@ -83,11 +95,19 @@ describe('VillagesService', () => {
       record: recordAuditMock,
     } as unknown as AuditService;
 
-    service = new VillagesService(villagesRepo, dataSource, audit);
+    const cache = {
+      get: cacheGetMock,
+      set: cacheSetMock,
+      del: cacheDelMock,
+      getNamespaceVersion: cacheGetVersionMock,
+      bumpNamespaceVersion: cacheBumpVersionMock,
+    } as unknown as RedisCacheService;
+
+    service = new VillagesService(villagesRepo, dataSource, audit, cache);
   });
 
   describe('findAll', () => {
-    it('returns paginated villages with computed totalPages', async () => {
+    it('returns paginated villages with computed totalPages and caches with 60s TTL', async () => {
       const entity = makeVillage();
       findAllMock.mockResolvedValue({ items: [entity], total: 45 });
 
@@ -111,11 +131,29 @@ describe('VillagesService', () => {
         limit: 20,
         totalPages: 3,
       });
+      expect(cacheSetMock).toHaveBeenCalledWith(
+        'villages:list:v0:p=2:l=20:g=gov-1:m=all',
+        result,
+        60,
+      );
+    });
+
+    it('returns cached paginated list without querying repository', async () => {
+      const cachedResponse = {
+        data: [],
+        meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+      };
+      cacheGetMock.mockResolvedValue(cachedResponse);
+
+      const result = await service.findAll({ page: 1, limit: 20 });
+
+      expect(result).toEqual(cachedResponse);
+      expect(findAllMock).not.toHaveBeenCalled();
     });
   });
 
   describe('findById', () => {
-    it('returns mapped village DTO when found', async () => {
+    it('returns mapped village DTO and caches with 300s TTL on miss', async () => {
       const entity = makeVillage();
       findByIdMock.mockResolvedValue(entity);
 
@@ -123,19 +161,35 @@ describe('VillagesService', () => {
 
       expect(result.id).toBe(entity.id);
       expect(result.version).toBe(1);
+      expect(cacheSetMock).toHaveBeenCalledWith(
+        `villages:detail:${entity.id}`,
+        result,
+        300,
+      );
     });
 
-    it('throws NotFoundException when village does not exist', async () => {
+    it('returns cached village detail without hitting repository', async () => {
+      const cached = { id: '22222222-2222-4222-8222-222222222222', version: 1 };
+      cacheGetMock.mockResolvedValue(cached);
+
+      const result = await service.findById(cached.id);
+
+      expect(result).toEqual(cached);
+      expect(findByIdMock).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException and does not cache when village does not exist', async () => {
       findByIdMock.mockResolvedValue(null);
 
       await expect(service.findById('missing-id')).rejects.toThrow(
         NotFoundException,
       );
+      expect(cacheSetMock).not.toHaveBeenCalled();
     });
   });
 
   describe('create', () => {
-    it('creates village with GeoJSON [lng, lat], normalized Arabic name, and audit record', async () => {
+    it('creates village with GeoJSON [lng, lat], normalized Arabic name, audit record, and cache invalidation', async () => {
       governorateExistsMock.mockResolvedValue(true);
       municipalityExistsMock.mockResolvedValue(true);
 
@@ -178,10 +232,12 @@ describe('VillagesService', () => {
         }),
         fakeManager,
       );
+      expect(cacheBumpVersionMock).toHaveBeenCalledWith('villages:collection');
+      expect(cacheDelMock).toHaveBeenCalledWith(`villages:detail:${saved.id}`);
       expect(result.id).toBe(saved.id);
     });
 
-    it('throws NotFoundException if governorate does not exist', async () => {
+    it('throws NotFoundException if governorate does not exist and does not invalidate cache', async () => {
       governorateExistsMock.mockResolvedValue(false);
 
       await expect(
@@ -198,11 +254,12 @@ describe('VillagesService', () => {
       ).rejects.toThrow(NotFoundException);
 
       expect(createMock).not.toHaveBeenCalled();
+      expect(cacheBumpVersionMock).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
-    it('updates village when version matches and records audit log', async () => {
+    it('updates village when version matches, records audit log, and invalidates cache', async () => {
       const existing = makeVillage({ version: 1 });
       const updated = makeVillage({
         nameAr: 'أرض جَديدة',
@@ -244,6 +301,10 @@ describe('VillagesService', () => {
         }),
         fakeManager,
       );
+      expect(cacheBumpVersionMock).toHaveBeenCalledWith('villages:collection');
+      expect(cacheDelMock).toHaveBeenCalledWith(
+        `villages:detail:${existing.id}`,
+      );
       expect(result.version).toBe(2);
     });
 
@@ -259,6 +320,8 @@ describe('VillagesService', () => {
       ).rejects.toThrow(ConflictException);
 
       expect(updateWithVersionMock).not.toHaveBeenCalled();
+      expect(cacheBumpVersionMock).not.toHaveBeenCalled();
+      expect(cacheDelMock).not.toHaveBeenCalled();
     });
 
     it('throws ConflictException when atomic updateWithVersion affects 0 rows', async () => {
@@ -274,10 +337,11 @@ describe('VillagesService', () => {
       ).rejects.toThrow(ConflictException);
 
       expect(recordAuditMock).not.toHaveBeenCalled();
+      expect(cacheBumpVersionMock).not.toHaveBeenCalled();
     });
 
-    it('throws BadRequestException if only latitude is provided when existing location is null', async () => {
-      findByIdMock.mockResolvedValue(makeVillage({ location: null }));
+    it('throws BadRequestException if only latitude is provided when existing location is missing', async () => {
+      findByIdMock.mockResolvedValue(makeVillage({ location: undefined }));
 
       await expect(
         service.update(
@@ -298,7 +362,7 @@ describe('VillagesService', () => {
   });
 
   describe('remove', () => {
-    it('soft deletes village and records delete audit log', async () => {
+    it('soft deletes village, records delete audit log, and invalidates cache', async () => {
       const existing = makeVillage();
       findByIdMock.mockResolvedValue(existing);
       softDeleteMock.mockResolvedValue(undefined);
@@ -315,6 +379,10 @@ describe('VillagesService', () => {
         }),
         fakeManager,
       );
+      expect(cacheBumpVersionMock).toHaveBeenCalledWith('villages:collection');
+      expect(cacheDelMock).toHaveBeenCalledWith(
+        `villages:detail:${existing.id}`,
+      );
     });
 
     it('throws NotFoundException if village does not exist', async () => {
@@ -324,11 +392,12 @@ describe('VillagesService', () => {
         NotFoundException,
       );
       expect(softDeleteMock).not.toHaveBeenCalled();
+      expect(cacheBumpVersionMock).not.toHaveBeenCalled();
     });
   });
 
   describe('findNearbyVillages & searchVillagesByName', () => {
-    it('passes radius in meters and formats distanceKm to 3 decimals', async () => {
+    it('passes radius in meters, formats distanceKm to 3 decimals, and caches with 60s TTL', async () => {
       const rows: RawVillageSearchRow[] = [
         {
           id: 'v-1',
@@ -350,9 +419,14 @@ describe('VillagesService', () => {
       expect(findNearbyMock).toHaveBeenCalledWith(31.97, 35.19, 5000, 10);
       expect(result[0].distanceKm).toBe(1.235);
       expect(result[0].areaKm2).toBe(4.5);
+      expect(cacheSetMock).toHaveBeenCalledWith(
+        'villages:nearby:v0:lat=31.9700:lng=35.1900:r=5.00:l=10',
+        result,
+        60,
+      );
     });
 
-    it('normalizes search query and formats similarity to 4 decimals', async () => {
+    it('normalizes search query, formats similarity to 4 decimals, and caches with 60s TTL', async () => {
       const rows: RawVillageSearchRow[] = [
         {
           id: 'v-1',
@@ -373,6 +447,11 @@ describe('VillagesService', () => {
 
       expect(searchByNormalizedNameMock).toHaveBeenCalledWith('بيرزيت', 15);
       expect(result[0].similarity).toBe(0.8571);
+      expect(cacheSetMock).toHaveBeenCalledWith(
+        `villages:search:v0:q=${encodeURIComponent('بيرزيت')}:l=15`,
+        result,
+        60,
+      );
     });
   });
 });

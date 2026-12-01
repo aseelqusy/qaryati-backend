@@ -9,6 +9,7 @@ import {
 import { DataSource } from 'typeorm';
 import type { Point } from 'geojson';
 import { AuditService } from '../../common/audit/audit-service.port';
+import { RedisCacheService } from '../../common/cache/redis-cache.service';
 import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { normalizeArabicText } from '../../common/utils/arabic-normalizer.util';
 import { CreateVillageDto } from './dto/create-village.dto';
@@ -22,10 +23,14 @@ import {
 } from './dto/village-response.dto';
 import { toVillageResponse } from './mappers/villages.mapper';
 import {
- type IVillagesRepository,
+  type IVillagesRepository,
   UpdateVillageData,
   VILLAGES_REPOSITORY,
 } from './repositories/villages.repository.interface';
+
+const VILLAGE_DETAIL_TTL_SECONDS = 300; // 5 minutes
+const VILLAGE_COLLECTION_TTL_SECONDS = 60; // 60 seconds
+const VILLAGE_COLLECTION_NAMESPACE = 'villages:collection';
 
 @Injectable()
 export class VillagesService {
@@ -34,13 +39,46 @@ export class VillagesService {
     private readonly villagesRepo: IVillagesRepository,
     private readonly dataSource: DataSource,
     private readonly audit: AuditService,
+    private readonly cache: RedisCacheService,
   ) {}
+
+  private detailKey(id: string): string {
+    return `villages:detail:${id}`;
+  }
+
+  private isCacheableRecord(record: unknown): boolean {
+    const status = (record as { status?: string; verificationStatus?: string })
+      ?.status ??
+      (record as { verificationStatus?: string })?.verificationStatus;
+    return status !== 'pending';
+  }
+
+  async invalidateVillageCache(villageId?: string): Promise<void> {
+    const ops: Promise<void>[] = [
+      this.cache.bumpNamespaceVersion(VILLAGE_COLLECTION_NAMESPACE),
+    ];
+    if (villageId) {
+      ops.push(this.cache.del(this.detailKey(villageId)));
+    }
+    await Promise.all(ops);
+  }
 
   async findAll(
     query: ListVillagesQueryDto,
   ): Promise<PaginatedVillagesResponseDto> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+
+    const version = await this.cache.getNamespaceVersion(
+      VILLAGE_COLLECTION_NAMESPACE,
+    );
+    const cacheKey = `villages:list:v${version}:p=${page}:l=${limit}:g=${query.governorateId ?? 'all'}:m=${query.municipalityId ?? 'all'}`;
+
+    const cached =
+      await this.cache.get<PaginatedVillagesResponseDto>(cacheKey);
+    if (cached) {
+      return cached;
+    }
 
     const { items, total } = await this.villagesRepo.findAll({
       page,
@@ -49,7 +87,7 @@ export class VillagesService {
       municipalityId: query.municipalityId,
     });
 
-    return {
+    const response: PaginatedVillagesResponseDto = {
       data: items.map(toVillageResponse),
       meta: {
         total,
@@ -58,14 +96,29 @@ export class VillagesService {
         totalPages: Math.ceil(total / limit),
       },
     };
+
+    await this.cache.set(cacheKey, response, VILLAGE_COLLECTION_TTL_SECONDS);
+    return response;
   }
 
   async findById(id: string): Promise<VillageResponseDto> {
+    const cacheKey = this.detailKey(id);
+    const cached = await this.cache.get<VillageResponseDto>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const village = await this.villagesRepo.findById(id);
     if (!village) {
       throw new NotFoundException(`Village ${id} not found`);
     }
-    return toVillageResponse(village);
+
+    const response = toVillageResponse(village);
+    if (this.isCacheableRecord(village)) {
+      await this.cache.set(cacheKey, response, VILLAGE_DETAIL_TTL_SECONDS);
+    }
+
+    return response;
   }
 
   async create(
@@ -101,7 +154,7 @@ export class VillagesService {
       coordinates: [longitude, latitude], // GeoJSON order MUST be [longitude, latitude]
     };
 
-    return this.dataSource.transaction(async (manager) => {
+    const created = await this.dataSource.transaction(async (manager) => {
       const saved = await this.villagesRepo.create(
         {
           ...rest,
@@ -135,6 +188,9 @@ export class VillagesService {
 
       return toVillageResponse(saved);
     });
+
+    await this.invalidateVillageCache(created.id);
+    return created;
   }
 
   async update(
@@ -164,106 +220,111 @@ export class VillagesService {
       }
     }
 
-    return this.dataSource.transaction(async (manager) => {
-      const existing = await this.villagesRepo.findById(id, manager);
-      if (!existing) {
-        throw new NotFoundException(`Village ${id} not found`);
-      }
+    const updatedResponse = await this.dataSource.transaction(
+      async (manager) => {
+        const existing = await this.villagesRepo.findById(id, manager);
+        if (!existing) {
+          throw new NotFoundException(`Village ${id} not found`);
+        }
 
-      if (existing.version !== dto.version) {
-        throw new ConflictException(
-          `Village ${id} was modified by another request (expected version ${dto.version}, current version ${existing.version})`,
-        );
-      }
-
-      const updateData: UpdateVillageData = {};
-
-      if (dto.nameAr !== undefined) {
-        updateData.nameAr = dto.nameAr;
-        updateData.normalizedName = normalizeArabicText(dto.nameAr);
-      }
-      if (dto.nameEn !== undefined) {
-        updateData.nameEn = dto.nameEn;
-      }
-      if (dto.governorateId !== undefined) {
-        updateData.governorateId = dto.governorateId;
-      }
-      if (dto.municipalityId !== undefined) {
-        updateData.municipalityId = dto.municipalityId;
-      }
-      if (dto.latitude !== undefined || dto.longitude !== undefined) {
-        const lng = dto.longitude ?? existing.location?.coordinates?.[0];
-        const lat = dto.latitude ?? existing.location?.coordinates?.[1];
-        if (lng === undefined || lat === undefined) {
-          throw new BadRequestException(
-            'Both latitude and longitude are required when setting coordinates for the first time',
+        if (existing.version !== dto.version) {
+          throw new ConflictException(
+            `Village ${id} was modified by another request (expected version ${dto.version}, current version ${existing.version})`,
           );
         }
-        updateData.location = {
-          type: 'Point',
-          coordinates: [lng, lat],
-        };
-      }
-      if (dto.elevationM !== undefined) {
-        updateData.elevationM = dto.elevationM;
-      }
-      if (dto.areaKm2 !== undefined) {
-        updateData.areaKm2 = dto.areaKm2;
-      }
-      if (dto.historyOverview !== undefined) {
-        updateData.historyOverview = dto.historyOverview;
-      }
 
-      const updated = await this.villagesRepo.updateWithVersion(
-        id,
-        dto.version,
-        updateData,
-        manager,
-      );
+        const updateData: UpdateVillageData = {};
 
-      if (!updated) {
-        throw new ConflictException(
-          `Village ${id} was modified by another request`,
+        if (dto.nameAr !== undefined) {
+          updateData.nameAr = dto.nameAr;
+          updateData.normalizedName = normalizeArabicText(dto.nameAr);
+        }
+        if (dto.nameEn !== undefined) {
+          updateData.nameEn = dto.nameEn;
+        }
+        if (dto.governorateId !== undefined) {
+          updateData.governorateId = dto.governorateId;
+        }
+        if (dto.municipalityId !== undefined) {
+          updateData.municipalityId = dto.municipalityId;
+        }
+        if (dto.latitude !== undefined || dto.longitude !== undefined) {
+          const lng = dto.longitude ?? existing.location?.coordinates?.[0];
+          const lat = dto.latitude ?? existing.location?.coordinates?.[1];
+          if (lng === undefined || lat === undefined) {
+            throw new BadRequestException(
+              'Both latitude and longitude are required when setting coordinates for the first time',
+            );
+          }
+          updateData.location = {
+            type: 'Point',
+            coordinates: [lng, lat],
+          };
+        }
+        if (dto.elevationM !== undefined) {
+          updateData.elevationM = dto.elevationM;
+        }
+        if (dto.areaKm2 !== undefined) {
+          updateData.areaKm2 = dto.areaKm2;
+        }
+        if (dto.historyOverview !== undefined) {
+          updateData.historyOverview = dto.historyOverview;
+        }
+
+        const updated = await this.villagesRepo.updateWithVersion(
+          id,
+          dto.version,
+          updateData,
+          manager,
         );
-      }
 
-      await this.audit.record(
-        {
-          userId: actor.sub,
-          action: 'update',
-          entity: 'villages',
-          entityId: id,
-          before: {
-            nameAr: existing.nameAr,
-            nameEn: existing.nameEn,
-            governorateId: existing.governorateId ?? null,
-            municipalityId: existing.municipalityId ?? null,
-            location: existing.location ?? null,
-            elevationM: existing.elevationM ?? null,
-            areaKm2: existing.areaKm2 ?? null,
-            version: existing.version,
-          },
-          after: {
-            nameAr: updated.nameAr,
-            nameEn: updated.nameEn,
-            governorateId: updated.governorateId ?? null,
-            municipalityId: updated.municipalityId ?? null,
-            location: updated.location ?? null,
-            elevationM: updated.elevationM ?? null,
-            areaKm2: updated.areaKm2 ?? null,
-            version: updated.version,
-          },
-          requestId: randomUUID(),
-        },
-        manager,
-      );
+        if (!updated) {
+          throw new ConflictException(
+            `Village ${id} was modified by another request`,
+          );
+        }
 
-      return toVillageResponse(updated);
-    });
+        await this.audit.record(
+          {
+            userId: actor.sub,
+            action: 'update',
+            entity: 'villages',
+            entityId: id,
+            before: {
+              nameAr: existing.nameAr,
+              nameEn: existing.nameEn,
+              governorateId: existing.governorateId ?? null,
+              municipalityId: existing.municipalityId ?? null,
+              location: existing.location ?? null,
+              elevationM: existing.elevationM ?? null,
+              areaKm2: existing.areaKm2 ?? null,
+              version: existing.version,
+            },
+            after: {
+              nameAr: updated.nameAr,
+              nameEn: updated.nameEn,
+              governorateId: updated.governorateId ?? null,
+              municipalityId: updated.municipalityId ?? null,
+              location: updated.location ?? null,
+              elevationM: updated.elevationM ?? null,
+              areaKm2: updated.areaKm2 ?? null,
+              version: updated.version,
+            },
+            requestId: randomUUID(),
+          },
+          manager,
+        );
+
+        return toVillageResponse(updated);
+      },
+    );
+
+    await this.invalidateVillageCache(id);
+    return updatedResponse;
   }
 
   async remove(id: string, actor: CurrentUserPayload): Promise<void> {
-    return this.dataSource.transaction(async (manager) => {
+    await this.dataSource.transaction(async (manager) => {
       const existing = await this.villagesRepo.findById(id, manager);
       if (!existing) {
         throw new NotFoundException(`Village ${id} not found`);
@@ -288,6 +349,8 @@ export class VillagesService {
         manager,
       );
     });
+
+    await this.invalidateVillageCache(id);
   }
 
   // Find nearby villages using PostGIS ST_DWithin (spherical model + lean projection + limit)
@@ -297,6 +360,17 @@ export class VillagesService {
     radiusKm: number,
     limit = 20,
   ): Promise<NearbyVillageResponseDto[]> {
+    const version = await this.cache.getNamespaceVersion(
+      VILLAGE_COLLECTION_NAMESPACE,
+    );
+    const cacheKey = `villages:nearby:v${version}:lat=${lat.toFixed(4)}:lng=${lng.toFixed(4)}:r=${Number(radiusKm).toFixed(2)}:l=${limit}`;
+
+    const cached =
+      await this.cache.get<NearbyVillageResponseDto[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const rows = await this.villagesRepo.findNearby(
       lat,
       lng,
@@ -304,7 +378,7 @@ export class VillagesService {
       limit,
     );
 
-    return rows.map((row) => ({
+    const response = rows.map((row) => ({
       id: row.id,
       nameAr: row.name_ar,
       nameEn: row.name_en,
@@ -316,6 +390,9 @@ export class VillagesService {
       areaKm2: row.area_km2 !== null ? Number(row.area_km2) : null,
       distanceKm: Number(Number(row.distance_km).toFixed(3)),
     }));
+
+    await this.cache.set(cacheKey, response, VILLAGE_COLLECTION_TTL_SECONDS);
+    return response;
   }
 
   // Search by Arabic name using pg_trgm similarity (lean projection + limit)
@@ -324,12 +401,23 @@ export class VillagesService {
     limit = 20,
   ): Promise<SearchVillageResponseDto[]> {
     const normalizedQuery = normalizeArabicText(query);
+    const version = await this.cache.getNamespaceVersion(
+      VILLAGE_COLLECTION_NAMESPACE,
+    );
+    const cacheKey = `villages:search:v${version}:q=${encodeURIComponent(normalizedQuery)}:l=${limit}`;
+
+    const cached =
+      await this.cache.get<SearchVillageResponseDto[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const rows = await this.villagesRepo.searchByNormalizedName(
       normalizedQuery,
       limit,
     );
 
-    return rows.map((row) => ({
+    const response = rows.map((row) => ({
       id: row.id,
       nameAr: row.name_ar,
       nameEn: row.name_en,
@@ -341,5 +429,8 @@ export class VillagesService {
       areaKm2: row.area_km2 !== null ? Number(row.area_km2) : null,
       similarity: Number(Number(row.similarity).toFixed(4)),
     }));
+
+    await this.cache.set(cacheKey, response, VILLAGE_COLLECTION_TTL_SECONDS);
+    return response;
   }
 }
