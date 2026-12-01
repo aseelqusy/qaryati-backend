@@ -156,7 +156,7 @@ Five virtual users executed 20 authenticated population creation operations usin
 | Failed HTTP requests | 0% |
 | Population audit creation entries | 20/20 |
 
-The measured write latency includes the transactional audit operation. 
+The measured write latency includes the transactional audit operation.
 
 ### Audit Query Analysis
 
