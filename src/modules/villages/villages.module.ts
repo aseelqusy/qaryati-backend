@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuditModule } from '../audit/audit.module';
+import { AuthModule } from '../auth/auth.module';
 import { VillageEntity } from './entities/village.entity';
 import { GovernorateEntity } from './entities/governorate.entity';
 import { MunicipalityEntity } from './entities/municipality.entity';
@@ -30,6 +32,8 @@ import { TypeOrmVillageRelationsRepository } from './repositories/typeorm-villag
       VillageNameEntity,
       VillageRelationEntity,
     ]),
+    AuthModule,
+    AuditModule,
   ],
   controllers: [
     VillagesController,

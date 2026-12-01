@@ -1,3 +1,4 @@
+import type { EntityManager } from 'typeorm';
 import {
   VillageNameEntity,
   VillageNameType,
@@ -18,7 +19,13 @@ export interface IVillageNamesRepository {
     name: string,
     nameType: VillageNameType,
   ): Promise<VillageNameEntity | null>;
-  create(data: Partial<VillageNameEntity>): Promise<VillageNameEntity>;
-  save(entity: VillageNameEntity): Promise<VillageNameEntity>;
-  delete(id: string): Promise<void>;
+  create(
+    data: Partial<VillageNameEntity>,
+    manager?: EntityManager,
+  ): Promise<VillageNameEntity>;
+  save(
+    entity: VillageNameEntity,
+    manager?: EntityManager,
+  ): Promise<VillageNameEntity>;
+  delete(id: string, manager?: EntityManager): Promise<void>;
 }

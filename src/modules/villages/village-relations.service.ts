@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -5,6 +6,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { AuditService } from '../../common/audit/audit-service.port';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { VillageRelationType } from './entities/village-relation.entity';
 import {
   type IVillageRelationsRepository,
@@ -22,6 +26,8 @@ export class VillageRelationsService {
   constructor(
     @Inject(VILLAGE_RELATIONS_REPOSITORY)
     private readonly relationsRepo: IVillageRelationsRepository,
+    private readonly dataSource: DataSource,
+    private readonly audit: AuditService,
   ) {}
 
   async findByVillage(
@@ -43,7 +49,7 @@ export class VillageRelationsService {
   async create(
     villageId: string,
     dto: CreateVillageRelationDto,
-    userId?: string,
+    actor: CurrentUserPayload,
   ): Promise<VillageRelationResponseDto> {
     if (villageId === dto.relatedVillageId) {
       throw new BadRequestException('A village cannot be related to itself');
@@ -74,15 +80,39 @@ export class VillageRelationsService {
       );
     }
 
-    const created = await this.relationsRepo.create({
-      villageId,
-      relatedVillageId: dto.relatedVillageId,
-      relationType: dto.relationType,
-      distanceKm: dto.distanceKm ?? null,
-      createdBy: userId,
+    const created = await this.dataSource.transaction(async (manager) => {
+      const entity = await this.relationsRepo.create(
+        {
+          villageId,
+          relatedVillageId: dto.relatedVillageId,
+          relationType: dto.relationType,
+          distanceKm: dto.distanceKm ?? null,
+          createdBy: actor.sub,
+        },
+        manager,
+      );
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'create',
+          entity: 'village_relations',
+          entityId: entity.id,
+          before: null,
+          after: {
+            villageId: entity.villageId,
+            relatedVillageId: entity.relatedVillageId,
+            relationType: entity.relationType,
+            distanceKm: entity.distanceKm ?? null,
+          },
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
+      return entity;
     });
 
-    // TODO (Member 1): call AuditService.record() inside a transaction once stub is available
     return VillageRelationsMapper.toResponse(created);
   }
 
@@ -90,6 +120,7 @@ export class VillageRelationsService {
     villageId: string,
     relationId: string,
     dto: UpdateVillageRelationDto,
+    actor: CurrentUserPayload,
   ): Promise<VillageRelationResponseDto> {
     const entity = await this.relationsRepo.findById(relationId);
     if (!entity || entity.villageId !== villageId) {
@@ -97,6 +128,11 @@ export class VillageRelationsService {
         `Relation with id "${relationId}" not found for village "${villageId}"`,
       );
     }
+
+    const before = {
+      relationType: entity.relationType,
+      distanceKm: entity.distanceKm ?? null,
+    };
 
     if (dto.relationType && dto.relationType !== entity.relationType) {
       const duplicate = await this.relationsRepo.findDuplicate(
@@ -116,12 +152,36 @@ export class VillageRelationsService {
       entity.distanceKm = dto.distanceKm;
     }
 
-    const saved = await this.relationsRepo.save(entity);
-    // TODO (Member 1): call AuditService.record() inside a transaction once stub is available
+    const saved = await this.dataSource.transaction(async (manager) => {
+      const updated = await this.relationsRepo.save(entity, manager);
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'update',
+          entity: 'village_relations',
+          entityId: updated.id,
+          before,
+          after: {
+            relationType: updated.relationType,
+            distanceKm: updated.distanceKm ?? null,
+          },
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
+      return updated;
+    });
+
     return VillageRelationsMapper.toResponse(saved);
   }
 
-  async remove(villageId: string, relationId: string): Promise<void> {
+  async remove(
+    villageId: string,
+    relationId: string,
+    actor: CurrentUserPayload,
+  ): Promise<void> {
     const entity = await this.relationsRepo.findById(relationId);
     if (!entity || entity.villageId !== villageId) {
       throw new NotFoundException(
@@ -129,7 +189,28 @@ export class VillageRelationsService {
       );
     }
 
-    await this.relationsRepo.delete(relationId);
-    // TODO (Member 1): call AuditService.record() inside a transaction once stub is available
+    const before = {
+      villageId: entity.villageId,
+      relatedVillageId: entity.relatedVillageId,
+      relationType: entity.relationType,
+      distanceKm: entity.distanceKm ?? null,
+    };
+
+    await this.dataSource.transaction(async (manager) => {
+      await this.relationsRepo.delete(relationId, manager);
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'delete',
+          entity: 'village_relations',
+          entityId: relationId,
+          before,
+          after: null,
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+    });
   }
 }

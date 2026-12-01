@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import type { Point } from 'geojson';
+import { AuditService } from '../../common/audit/audit-service.port';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { VillageEntity } from './entities/village.entity';
 import { normalizeArabicText } from '../../common/utils/arabic-normalizer.util';
 import { CreateVillageDto } from './dto/create-village.dto';
@@ -25,9 +28,11 @@ export class VillagesService {
   constructor(
     @InjectRepository(VillageEntity)
     private readonly villageRepository: Repository<VillageEntity>,
+    private readonly dataSource: DataSource,
+    private readonly audit: AuditService,
   ) {}
 
-  async create(createVillageDto: CreateVillageDto) {
+  async create(createVillageDto: CreateVillageDto, actor: CurrentUserPayload) {
     const { latitude, longitude, ...rest } = createVillageDto;
 
     const location: Point = {
@@ -35,13 +40,40 @@ export class VillagesService {
       coordinates: [longitude, latitude], // GeoJSON order MUST be [longitude, latitude]
     };
 
-    const village = this.villageRepository.create({
-      ...rest,
-      normalizedName: normalizeArabicText(createVillageDto.nameAr),
-      location,
-    });
+    return this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(VillageEntity);
+      const village = repo.create({
+        ...rest,
+        normalizedName: normalizeArabicText(createVillageDto.nameAr),
+        location,
+        createdBy: actor.sub,
+      });
 
-    return this.villageRepository.save(village);
+      const saved = await repo.save(village);
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'create',
+          entity: 'villages',
+          entityId: saved.id,
+          before: null,
+          after: {
+            nameAr: saved.nameAr,
+            nameEn: saved.nameEn,
+            governorateId: saved.governorateId ?? null,
+            municipalityId: saved.municipalityId ?? null,
+            location: saved.location ?? null,
+            elevationM: saved.elevationM ?? null,
+            areaKm2: saved.areaKm2 ?? null,
+          },
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
+      return saved;
+    });
   }
 
   // Find nearby villages using PostGIS ST_DWithin (spherical model + lean projection + limit)
