@@ -13,15 +13,20 @@ export class VillagesController {
     return this.villagesService.create(createVillageDto);
   }
 
-  // GET /api/v1/villages/nearby?lat=31.9&lng=35.2&radiusKm=10
+  // GET /api/v1/villages/nearby?lat=31.9&lng=35.2&radiusKm=10&limit=20
   @Get('nearby')
   async findNearby(@Query() query: QueryNearbyDto) {
-    return this.villagesService.findNearbyVillages(query.lat, query.lng, query.radiusKm);
+    return this.villagesService.findNearbyVillages(
+      query.lat,
+      query.lng,
+      query.radiusKm,
+      query.limit,
+    );
   }
 
-  // GET /api/v1/villages/search?q=القدس
+  // GET /api/v1/villages/search?q=القدس&limit=20
   @Get('search')
   async search(@Query() query: SearchVillageDto) {
-    return this.villagesService.searchVillagesByName(query.q);
+    return this.villagesService.searchVillagesByName(query.q, query.limit);
   }
 }

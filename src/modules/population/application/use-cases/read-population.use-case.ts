@@ -71,22 +71,40 @@ export class ReadPopulationUseCase {
       PopulationCandidate[]
     >();
 
-    const reliabilityCache = new Map<string, number>();
+   const reliabilityCache = new Map<string, number>();
 
-    for (const record of visibleRecords) {
-      const props = record.toPrimitives();
+const sourceIds = [
+  ...new Set(
+    visibleRecords.map(
+      (record) => record.toPrimitives().sourceId,
+    ),
+  ),
+];
 
-      if (!reliabilityCache.has(props.sourceId)) {
-        const source =
-          await this.sourceLookup.findById(
-            props.sourceId,
-          );
+if (this.sourceLookup.findByIds) {
+  const sources =
+    await this.sourceLookup.findByIds(sourceIds);
 
-        reliabilityCache.set(
-          props.sourceId,
-          source?.reliability ?? 0,
-        );
-      }
+  for (const source of sources) {
+    reliabilityCache.set(
+      source.id,
+      source.reliability,
+    );
+  }
+} else {
+  for (const sourceId of sourceIds) {
+    const source =
+      await this.sourceLookup.findById(sourceId);
+
+    reliabilityCache.set(
+      sourceId,
+      source?.reliability ?? 0,
+    );
+  }
+}
+
+for (const record of visibleRecords) {
+  const props = record.toPrimitives();
 
       const candidate: PopulationCandidate = {
         record,

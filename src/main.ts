@@ -1,21 +1,44 @@
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+
 import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module';
 import { getCorsConfig } from './modules/security/cors.config';
 import helmet from 'helmet';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
   app.use(helmet());
-  // This line turns on the DTO validation globally
+
+  // Global DTO validation
   app.useGlobalPipes(
-  new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-  }),
-);
-  
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
   app.enableCors(getCorsConfig());
+
+  // Swagger API documentation
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Qaryati API')
+    .setDescription(
+      'Qaryati - Palestinian Villages Knowledge Platform. ' +
+        'History and Heritage endpoints live under /api/v1.',
+    )
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+
+  SwaggerModule.setup(
+    'api/docs',
+    app,
+    SwaggerModule.createDocument(app, swaggerConfig),
+  );
+
   await app.listen(3000);
 }
-bootstrap();
+
+void bootstrap();

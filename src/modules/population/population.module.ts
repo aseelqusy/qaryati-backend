@@ -1,3 +1,8 @@
+
+import { PopulationWriteTransactionService } from './infrastructure/population-write-transaction.service';
+import { AuthModule } from '../auth/auth.module';
+import { AuditModule } from '../audit/audit.module';
+import { PopulationWriteController } from './presentation/controllers/population-write.controller';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -46,10 +51,13 @@ import { PopulationController } from './presentation/controllers/population.cont
       VillageEntity,
       SourceEntity,
     ]),
+      AuthModule,
+  AuditModule,
   ],
 
   controllers: [
     PopulationController,
+    PopulationWriteController,
   ],
 
   providers: [
@@ -77,6 +85,7 @@ import { PopulationController } from './presentation/controllers/population.cont
     DeletePopulationUseCase,
     ReadPopulationUseCase,
     PopulationGrowthUseCase,
+    PopulationWriteTransactionService,
   ],
 })
 export class PopulationModule {}

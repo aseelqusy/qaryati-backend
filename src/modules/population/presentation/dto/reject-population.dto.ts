@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsString,
   Matches,
@@ -12,5 +13,6 @@ export class RejectPopulationDto
   @Matches(/\S/, {
     message: 'Rejection reason is required',
   })
+  @ApiProperty({"type":"string","pattern":"\\S"})
   reason!: string;
 }

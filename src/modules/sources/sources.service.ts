@@ -3,6 +3,7 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 
 import { CreateSourceDto } from './dto/create-source.dto';
@@ -16,6 +17,8 @@ import {
 import type {
   SourcesRepository,
 } from './repositories/sources.repository.interface';
+
+
 
 @Injectable()
 export class SourcesService {
@@ -77,10 +80,24 @@ export class SourcesService {
     return SourceResponseDto.fromEntity(source);
   }
 
+
   async update(
     id: string,
     dto: UpdateSourceDto,
+    userId: string,
+    role: 'viewer' | 'editor' | 'verifier' | 'admin',
   ): Promise<SourceResponseDto> {
+
+    if (
+      role !== 'editor' &&
+      role !== 'verifier' &&
+      role !== 'admin'
+    ) {
+      throw new ForbiddenException(
+        'You cannot update sources',
+      );
+    }
+
     if (
       !Object.values(dto).some(
         (value) => value !== undefined,
@@ -88,6 +105,22 @@ export class SourcesService {
     ) {
       throw new BadRequestException(
         'No fields provided for update',
+      );
+    }
+
+    const source =
+      await this.sourcesRepository.findById(id);
+
+    if (!source) {
+      throw new NotFoundException('Source not found');
+    }
+
+    if (
+      role === 'editor' &&
+      source.createdBy !== userId
+    ) {
+      throw new ForbiddenException(
+        'Editors can only update their own sources',
       );
     }
 
@@ -100,4 +133,5 @@ export class SourcesService {
 
     return this.findById(id);
   }
+
 }
