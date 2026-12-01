@@ -156,7 +156,7 @@ Five virtual users executed 20 authenticated population creation operations usin
 | Failed HTTP requests | 0% |
 | Population audit creation entries | 20/20 |
 
-The measured write latency includes the transactional audit operation. The audit-specific latency was not independently measured.
+The measured write latency includes the transactional audit operation. 
 
 ### Audit Query Analysis
 
@@ -176,6 +176,25 @@ This measurement represents audit retrieval performance,
 not isolated audit insertion latency. The write benchmark
 includes both population creation and transactional audit
 logging.
+
+### Write Path and Audit Performance Diagnosis
+
+Database-level insertion performance was examined using PostgreSQL EXPLAIN (ANALYZE, BUFFERS) inside a transaction that was rolled back after measurement.
+
+| Operation | Execution Time |
+|---|---:|
+| Population record insertion | 9.502 ms |
+| Audit log insertion | 1.271 ms |
+| Village foreign key validation | 5.631 ms |
+| Source foreign key validation | 0.598 ms |
+
+The village foreign key validation accounted for the largest measured portion of the population insertion time. Audit insertion showed a relatively low execution time in this experiment.
+
+The results do not establish audit logging as the primary write-path bottleneck. Therefore, transactional audit logging was preserved without unnecessary optimization.
+
+Rollback verification confirmed that no experimental population records or audit entries remained in the database.
+
+These measurements represent individual database operations in a local environment and do not include application processing, network latency or transaction commit time. Repeated measurements under sustained load would be required for stronger conclusions.
 
 ## 8. Reproduction
 
@@ -201,7 +220,14 @@ The shared OpenAPI document can be regenerated using:
 
 `npm run openapi:export`
 
-The resulting document can be imported into the team's shared Apidog project.
+All 11 Population and Sources endpoints were successfully
+imported into the shared Apidog project. Seven endpoints
+were created and four existing endpoints were updated.
+The existing shared security scheme was preserved.
+
+The expectedVersion field is currently documented as
+number rather than integer and requires a documentation
+consistency review.
 
 All 11 Population and Sources endpoints were exported
 successfully with request schemas, successful response
@@ -223,7 +249,8 @@ dependency injection providers in their test setup.
 - Performance measurements represent short local benchmark runs, not production capacity.
 - Source deletion requires a coordinated policy across dependent modules.
 - Additional branch coverage and long-duration load testing would improve confidence.
-- Dedicated audit latency profiling remains a potential improvement.
+- Repeated audit performance profiling under sustained
+   load remains a potential improvement.
 - Synthetic seed scripts bypass normal API verification and audit workflows and must remain restricted to test environments.
 
 ## 11. Conclusion
