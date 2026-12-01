@@ -12,6 +12,9 @@ import { PopulationModule } from './modules/population/population.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { EconomyModule } from './modules/economy/economy.module';
+import { HistoryModule } from './modules/history/history.module';
+import { HeritageModule } from './modules/heritage/heritage.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -50,6 +53,8 @@ import { EconomyModule } from './modules/economy/economy.module';
     AuthModule,
     UsersModule,
     EconomyModule,
+    HistoryModule,
+    HeritageModule,
   ],
 
   controllers: [AppController],

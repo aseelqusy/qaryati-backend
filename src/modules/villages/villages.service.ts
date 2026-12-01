@@ -1,10 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { Point } from 'geojson';
 import { VillageEntity } from './entities/village.entity';
 import { normalizeArabicText } from '../../common/utils/arabic-normalizer.util';
 import { CreateVillageDto } from './dto/create-village.dto';
-import type { Point } from 'geojson';
+
+interface RawVillageRow {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  normalized_name: string;
+  governorate_id: string | null;
+  municipality_id: string | null;
+  location: Point | null;
+  elevation_m: number | null;
+  area_km2: string | null;
+  distance_km?: string | number;
+  similarity?: string | number;
+}
 
 @Injectable()
 export class VillagesService {
@@ -13,7 +27,6 @@ export class VillagesService {
     private readonly villageRepository: Repository<VillageEntity>,
   ) {}
 
-  // Create a new village with PostGIS location point
   async create(createVillageDto: CreateVillageDto) {
     const { latitude, longitude, ...rest } = createVillageDto;
 
@@ -31,39 +44,97 @@ export class VillagesService {
     return this.villageRepository.save(village);
   }
 
-  // Find nearby villages using PostGIS ST_DWithin
-  async findNearbyVillages(lat: number, lng: number, radiusKm: number) {
+  // Find nearby villages using PostGIS ST_DWithin (spherical model + lean projection + limit)
+  async findNearbyVillages(
+    lat: number,
+    lng: number,
+    radiusKm: number,
+    limit = 20,
+  ) {
     const radiusMeters = radiusKm * 1000;
 
-    return this.villageRepository
+    const rows = await this.villageRepository
       .createQueryBuilder('village')
+      .select([
+        'village.id AS id',
+        'village.name_ar AS name_ar',
+        'village.name_en AS name_en',
+        'village.normalized_name AS normalized_name',
+        'village.governorate_id AS governorate_id',
+        'village.municipality_id AS municipality_id',
+        'ST_AsGeoJSON(village.location)::json AS location',
+        'village.elevation_m AS elevation_m',
+        'village.area_km2 AS area_km2',
+      ])
+      .addSelect(
+        `ST_Distance(
+          village.location,
+          ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
+          false
+        ) / 1000`,
+        'distance_km',
+      )
       .where(
         `ST_DWithin(
           village.location,
           ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
-          :radiusMeters
+          :radiusMeters,
+          false
         )`,
         { lng, lat, radiusMeters },
       )
-      .addSelect(
-        `ST_Distance(
-          village.location,
-          ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
-        ) / 1000`,
-        'distance_km',
-      )
       .orderBy('distance_km', 'ASC')
-      .getRawAndEntities();
+      .limit(limit)
+      .getRawMany<RawVillageRow>();
+
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.name_ar,
+      nameEn: row.name_en,
+      normalizedName: row.normalized_name,
+      governorateId: row.governorate_id,
+      municipalityId: row.municipality_id,
+      location: row.location,
+      elevationM: row.elevation_m,
+      areaKm2: row.area_km2 !== null ? Number(row.area_km2) : null,
+      distanceKm: Number(Number(row.distance_km).toFixed(3)),
+    }));
   }
 
-  // Search by Arabic name using pg_trgm similarity
-  async searchVillagesByName(query: string) {
+  // Search by Arabic name using pg_trgm similarity (lean projection + limit)
+  async searchVillagesByName(query: string, limit = 20) {
     const normalizedQuery = normalizeArabicText(query);
 
-    return this.villageRepository
+    const rows = await this.villageRepository
       .createQueryBuilder('village')
+      .select([
+        'village.id AS id',
+        'village.name_ar AS name_ar',
+        'village.name_en AS name_en',
+        'village.normalized_name AS normalized_name',
+        'village.governorate_id AS governorate_id',
+        'village.municipality_id AS municipality_id',
+        'ST_AsGeoJSON(village.location)::json AS location',
+        'village.elevation_m AS elevation_m',
+        'village.area_km2 AS area_km2',
+      ])
+      .addSelect('similarity(village.normalized_name, :query)', 'similarity')
       .where('village.normalized_name % :query', { query: normalizedQuery })
-      .orderBy('similarity(village.normalized_name, :query)', 'DESC')
-      .getMany();
+      .orderBy('similarity', 'DESC')
+      .limit(limit)
+      .getRawMany<RawVillageRow>();
+
+    return rows.map((row) => ({
+      id: row.id,
+      nameAr: row.name_ar,
+      nameEn: row.name_en,
+      normalizedName: row.normalized_name,
+      governorateId: row.governorate_id,
+      municipalityId: row.municipality_id,
+      location: row.location,
+      elevationM: row.elevation_m,
+      areaKm2: row.area_km2 !== null ? Number(row.area_km2) : null,
+      similarity: Number(Number(row.similarity).toFixed(4)),
+    }));
   }
 }

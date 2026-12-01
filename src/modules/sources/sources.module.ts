@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { SourcesWriteTransactionService } from './sources-write-transaction.service';
+
+import { AuthModule } from '../auth/auth.module';
+import { AuditModule } from '../audit/audit.module';
 
 import { SourceEntity } from './entities/source.entity';
 import { SourcesController } from './sources.controller';
@@ -16,6 +20,8 @@ import {
 @Module({
   imports: [
     TypeOrmModule.forFeature([SourceEntity]),
+    AuthModule,
+    AuditModule,
   ],
 
   controllers: [
@@ -24,6 +30,7 @@ import {
 
   providers: [
     SourcesService,
+      SourcesWriteTransactionService,
     {
       provide: SOURCES_REPOSITORY,
       useClass: TypeOrmSourcesRepository,
