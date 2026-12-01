@@ -1,5 +1,3 @@
-import { HistoryModule } from './modules/history/history.module';
-import { HeritageModule } from './modules/heritage/heritage.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -13,6 +11,9 @@ import { SourcesModule } from './modules/sources/sources.module';
 import { PopulationModule } from './modules/population/population.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { EconomyModule } from './modules/economy/economy.module';
+import { HistoryModule } from './modules/history/history.module';
+import { HeritageModule } from './modules/heritage/heritage.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { UsersModule } from './modules/users/users.module';
     PopulationModule,
     AuthModule,
     UsersModule,
+    EconomyModule,
     HistoryModule,
     HeritageModule,
   ],
