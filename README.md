@@ -1,3 +1,23 @@
+# Qaryati — Backend API
+
+Modular monolith built with **NestJS**, **TypeORM**, **PostgreSQL + PostGIS**, and **Redis**.
+
+## Villages, Lookups, Names & Relations Module (Member 2)
+
+- **Endpoints (`/api/v1`):**
+  - `GET /villages`, `GET /villages/:id`, `POST /villages`, `PATCH /villages/:id` (optimistic locking via `version`), `DELETE /villages/:id` (admin soft delete)
+  - `GET /villages/nearby` — PostGIS `geography(Point, 4326)` + GiST `ST_DWithin` spherical radius search
+  - `GET /villages/search` — Arabic diacritic/alef normalization + `pg_trgm` GIN fuzzy matching
+  - `GET / POST / PATCH` on `/governorates` and `/municipalities`
+  - `GET / POST / PATCH / DELETE` on `/villages/:villageId/names` and `/villages/:villageId/relations`
+- **Caching & Audit:** Redis cache-aside (`300s` detail TTL, `60s` list/search/nearby TTL) with atomic namespace-version invalidation on writes; transactional `AuditService` logging on all mutations.
+- **Docs & Benchmarks:**
+  - Swagger UI: `http://localhost:3000/api/docs` | OpenAPI spec: [`docs/api/openapi.json`](docs/api/openapi.json)
+  - ADR #6 (PostGIS vs. Lat/Lng): [`docs/adr/006-postgis-vs-lat-lng.md`](docs/adr/006-postgis-vs-lat-lng.md)
+  - Villages ERD: [`docs/erd/villages.md`](docs/erd/villages.md)
+  - Module & Read-Path Performance Report: [`docs/report/villages.md`](docs/report/villages.md)
+  - Seeds & k6 suites: `npm run seed`, `npm run seed:bulk`, and `test/k6/villages-{smoke,load,stress}.js`
+  
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
