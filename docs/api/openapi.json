@@ -120,6 +120,68 @@
       }
     },
     "/api/v1/villages": {
+      "get": {
+        "operationId": "VillagesController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "governorateId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by governorate UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "municipalityId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by municipality UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedVillagesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List villages with pagination and optional filters",
+        "tags": [
+          "villages"
+        ]
+      },
       "post": {
         "operationId": "VillagesController_create",
         "parameters": [],
@@ -135,13 +197,26 @@
         },
         "responses": {
           "201": {
-            "description": "Village created"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
           },
           "401": {
             "description": "Missing or invalid token"
           },
           "403": {
             "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Governorate or municipality not found"
           }
         },
         "security": [
@@ -158,10 +233,65 @@
     "/api/v1/villages/nearby": {
       "get": {
         "operationId": "VillagesController_findNearby",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": -90,
+              "maximum": 90,
+              "example": 31.9712,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": -180,
+              "maximum": 180,
+              "example": 35.1987,
+              "type": "number"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 0.1,
+              "maximum": 100,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Nearby villages sorted by distance"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NearbyVillageResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Find nearby villages within a radius (km)",
@@ -173,13 +303,177 @@
     "/api/v1/villages/search": {
       "get": {
         "operationId": "VillagesController_search",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Arabic search term",
+            "schema": {
+              "example": "بيرزيت",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Matching villages sorted by similarity"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchVillageResponseDto"
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Fuzzy Arabic search for villages by name",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}": {
+      "get": {
+        "operationId": "VillagesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found"
+          }
+        },
+        "summary": "Get village details by ID",
+        "tags": [
+          "villages"
+        ]
+      },
+      "patch": {
+        "operationId": "VillagesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVillageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Village, governorate, or municipality not found"
+          },
+          "409": {
+            "description": "Optimistic locking version conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a village with optimistic version check",
+        "tags": [
+          "villages"
+        ]
+      },
+      "delete": {
+        "operationId": "VillagesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Village soft deleted"
+          },
+          "401": {
+            "description": "Missing or invalid token"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Village not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Soft delete a village (admin only)",
         "tags": [
           "villages"
         ]
@@ -350,9 +644,10 @@
         "parameters": [
           {
             "name": "governorateId",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -523,9 +818,15 @@
           },
           {
             "name": "nameType",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
+              "enum": [
+                "alternative",
+                "transliteration",
+                "former",
+                "historical"
+              ],
               "type": "string"
             }
           }
@@ -734,9 +1035,13 @@
           },
           {
             "name": "relationType",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
+              "enum": [
+                "neighbor",
+                "nearby_city"
+              ],
               "type": "string"
             }
           }
@@ -2316,57 +2621,753 @@
           "details"
         ]
       },
+      "GeoPointDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "Point"
+          },
+          "coordinates": {
+            "example": [
+              35.1987,
+              31.9712
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      },
+      "VillageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "بيرزيت"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Birzeit"
+          },
+          "normalizedName": {
+            "type": "string",
+            "example": "بيرزيت"
+          },
+          "governorateId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "municipalityId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "elevationM": {
+            "type": "object",
+            "example": 780,
+            "nullable": true
+          },
+          "areaKm2": {
+            "type": "object",
+            "example": 4.5,
+            "nullable": true
+          },
+          "historyOverview": {
+            "type": "object",
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "normalizedName",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PaginationMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 5000
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 250
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ]
+      },
+      "PaginatedVillagesResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VillageResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "NearbyVillageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "normalizedName": {
+            "type": "string"
+          },
+          "governorateId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "municipalityId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "elevationM": {
+            "type": "object",
+            "nullable": true
+          },
+          "areaKm2": {
+            "type": "object",
+            "nullable": true
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 1.425
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "normalizedName",
+          "distanceKm"
+        ]
+      },
+      "SearchVillageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "normalizedName": {
+            "type": "string"
+          },
+          "governorateId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "municipalityId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointDto"
+              }
+            ]
+          },
+          "elevationM": {
+            "type": "object",
+            "nullable": true
+          },
+          "areaKm2": {
+            "type": "object",
+            "nullable": true
+          },
+          "similarity": {
+            "type": "number",
+            "example": 0.8571
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "normalizedName",
+          "similarity"
+        ]
+      },
       "CreateVillageDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "بيرزيت",
+            "description": "Arabic name of the village"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Birzeit",
+            "description": "English name of the village"
+          },
+          "governorateId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Governorate UUID"
+          },
+          "municipalityId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Municipality UUID"
+          },
+          "latitude": {
+            "type": "number",
+            "example": 31.9712,
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "example": 35.1987,
+            "minimum": -180,
+            "maximum": 180
+          },
+          "elevationM": {
+            "type": "number",
+            "example": 780,
+            "description": "Elevation in meters"
+          },
+          "areaKm2": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Area in square kilometers"
+          },
+          "historyOverview": {
+            "type": "string",
+            "example": "Historical overview of the village.",
+            "description": "Summary of village history"
+          }
+        },
+        "required": [
+          "nameAr",
+          "nameEn",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "UpdateVillageDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "description": "Current record version for optimistic locking"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "بيرزيت"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Birzeit"
+          },
+          "governorateId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "municipalityId": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "example": 31.9712,
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "example": 35.1987,
+            "minimum": -180,
+            "maximum": 180
+          },
+          "elevationM": {
+            "type": "object",
+            "example": 780,
+            "nullable": true
+          },
+          "areaKm2": {
+            "type": "object",
+            "example": 4.5,
+            "nullable": true
+          },
+          "historyOverview": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version"
+        ]
       },
       "GovernorateResponseDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "رام الله والبيرة"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Ramallah and Al-Bireh"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CreateGovernorateDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "رام الله والبيرة",
+            "maxLength": 150,
+            "description": "Arabic name of the governorate"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Ramallah and Al-Bireh",
+            "maxLength": 150,
+            "description": "English name of the governorate"
+          }
+        },
+        "required": [
+          "nameAr",
+          "nameEn"
+        ]
       },
       "UpdateGovernorateDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "رام الله والبيرة",
+            "maxLength": 150,
+            "description": "Arabic name of the governorate"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Ramallah and Al-Bireh",
+            "maxLength": 150,
+            "description": "English name of the governorate"
+          }
+        }
       },
       "MunicipalityResponseDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "governorateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "بيرزيت"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Birzeit"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "governorateId",
+          "nameAr",
+          "nameEn",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CreateMunicipalityDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "governorateId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Parent governorate UUID"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "بيرزيت",
+            "maxLength": 150,
+            "description": "Arabic name of the municipality"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Birzeit",
+            "maxLength": 150,
+            "description": "English name of the municipality"
+          }
+        },
+        "required": [
+          "governorateId",
+          "nameAr",
+          "nameEn"
+        ]
       },
       "UpdateMunicipalityDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "governorateId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Parent governorate UUID"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "بيرزيت",
+            "maxLength": 150,
+            "description": "Arabic name of the municipality"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Birzeit",
+            "maxLength": 150,
+            "description": "English name of the municipality"
+          }
+        }
       },
       "VillageNameResponseDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "villageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Bir Zeit"
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "alternative",
+              "transliteration",
+              "former",
+              "historical"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "example": "ar",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "name",
+          "nameType",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CreateVillageNameDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Bir Zeit",
+            "maxLength": 255,
+            "description": "Historical, Ottoman, or alternate village name"
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "alternative",
+              "transliteration",
+              "former",
+              "historical"
+            ],
+            "description": "Classification of the village name"
+          },
+          "language": {
+            "type": "string",
+            "example": "ar",
+            "maxLength": 10,
+            "description": "ISO language code"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Recorded in 1596 Ottoman tax register",
+            "description": "Additional context or transliteration notes"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional reference source UUID"
+          }
+        },
+        "required": [
+          "name",
+          "nameType"
+        ]
       },
       "UpdateVillageNameDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Bir Zeit",
+            "maxLength": 255
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "alternative",
+              "transliteration",
+              "former",
+              "historical"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "example": "ar",
+            "maxLength": 10,
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
       },
       "VillageRelationResponseDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "villageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relatedVillageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationType": {
+            "type": "string",
+            "enum": [
+              "neighbor",
+              "nearby_city"
+            ]
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 3.2,
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "relatedVillageId",
+          "relationType",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CreateVillageRelationDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "relatedVillageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target village UUID (cannot match the source village)"
+          },
+          "relationType": {
+            "type": "string",
+            "enum": [
+              "neighbor",
+              "nearby_city"
+            ],
+            "description": "Type of relationship between the two villages"
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 3.2,
+            "minimum": 0,
+            "description": "Distance between the two villages in kilometers"
+          }
+        },
+        "required": [
+          "relatedVillageId",
+          "relationType"
+        ]
       },
       "UpdateVillageRelationDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "relationType": {
+            "type": "string",
+            "enum": [
+              "neighbor",
+              "nearby_city"
+            ]
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 3.2,
+            "minimum": 0
+          }
+        }
       },
       "LoginDto": {
         "type": "object",

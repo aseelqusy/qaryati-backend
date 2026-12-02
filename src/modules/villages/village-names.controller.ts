@@ -12,12 +12,14 @@ import {
   Post,
   Query,
   UseGuards,
+ 
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
@@ -42,6 +44,10 @@ export class VillageNamesController {
   @ApiOperation({ summary: 'List alternate/historical names for a village' })
   @ApiResponse({ status: 200, type: [VillageNameResponseDto] })
   @ApiResponse({ status: 404, description: 'Village not found' })
+ @Get()
+  @ApiOperation({ summary: 'List alternate/historical names for a village' })
+  @ApiQuery({ name: 'nameType', required: false, enum: VillageNameType })
+  @ApiResponse({ status: 200, type: [VillageNameResponseDto] })
   findAll(
     @Param('villageId', ParseUUIDPipe) villageId: string,
     @Query('nameType', new ParseEnumPipe(VillageNameType, { optional: true }))
