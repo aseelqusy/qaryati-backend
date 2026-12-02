@@ -8,6 +8,37 @@ export class GeoPointDto {
   @ApiProperty({ example: [35.1987, 31.9712], type: [Number] })
   coordinates: [number, number];
 }
+export class VillageLinksDto {
+  @ApiProperty({ example: '/api/v1/villages/uuid' })
+  self: string;
+
+  @ApiProperty()
+  economicActivities: string;
+
+  @ApiProperty()
+  facilities: string;
+
+  @ApiProperty()
+  historyOverview: string;
+
+  @ApiProperty()
+  historicalEvents: string;
+
+  @ApiProperty()
+  landmarks: string;
+
+  @ApiProperty()
+  heritageItems: string;
+
+  @ApiProperty()
+  populationRecords: string;
+
+  @ApiProperty()
+  populationGrowth: string;
+
+  @ApiProperty()
+  relations: string;
+}
 
 export class VillageResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -48,6 +79,9 @@ export class VillageResponseDto {
 
   @ApiProperty()
   updatedAt: Date;
+
+  @ApiProperty({ type: VillageLinksDto })
+    links: VillageLinksDto;
 }
 
 export class PaginationMetaDto {
@@ -135,3 +169,4 @@ export class SearchVillageResponseDto {
   @ApiProperty({ example: 0.8571 })
   similarity: number;
 }
+
