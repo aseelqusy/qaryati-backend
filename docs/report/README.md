@@ -1,3 +1,4 @@
+
 # Qaryati Project Report
 
 Combined report. Each member writes their own module section; this page is the
@@ -20,7 +21,8 @@ index the team merges into during the week 6 session.
 | Architecture diagram and module map                                 | Team                    | pending                                                                                                                            |
 | ERD collection                                                      | Each member             | partially written (`docs/erd/`)                                                                                                    |
 | API conventions and error format                                    | Team                    | pending                                                                                                                            |
-| Performance report (baseline, bottleneck, optimisation, re-measure) | Members 2, 3 and 5 lead | pending                                                                                                                            |
+| Performance report (baseline, bottleneck, optimisation, re-measure) | Members 2, 3 and 5 lead | Member 2 section written in [villages.md](villages.md#4-read-path-performance-report) |
+| ADR index | Each member | 6 ADRs (`adr-001`, `adr-002`, `adr-005`, [`006-postgis-vs-lat-lng.md`](../adr/006-postgis-vs-lat-lng.md)) |                                                                                                                            |
 | Security decisions                                                  | Member 1                | pending                                                                                                                            |
 | ADR index                                                           | Each member             | 6 ADRs, 2 written for this delivery (`adr-001`, `adr-002`)                                                                         |
 | Running instructions                                                | Member 5                | pending                                                                                                                            |
