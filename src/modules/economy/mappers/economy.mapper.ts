@@ -1,3 +1,4 @@
+
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -32,11 +33,7 @@ export class EconomyMapper {
       description: entity.description ?? null,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
-      links: this.toLinks(
-      entity.villageId,
-      'economic-activities',
-      entity.id,
-    ),
+      links: this.toLinks(entity.villageId),
     };
   }
 
@@ -50,23 +47,15 @@ export class EconomyMapper {
       name: entity.name,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
-      links: this.toLinks(
-      entity.villageId,
-      'facilities',
-      entity.id,
-    ),
+      links: this.toLinks(entity.villageId),
     };
   }
 
-      private toLinks(
-      villageId: string,
-      resource: 'economic-activities' | 'facilities',
-      resourceId: string,
-    ): EconomyLinksDto {
-      return {
-        self: `${this.getBaseUrl()}/api/v1/villages/${villageId}/${resource}/${resourceId}`,
-      };
-    }
+  private toLinks(villageId: string): EconomyLinksDto {
+    return {
+      self: `${this.getBaseUrl()}/api/v1/villages/${villageId}`,
+    };
+  }
 
   toPaginated<TEntity, TDto>(
     result: {
