@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { EntityManager } from 'typeorm';
 import { Repository } from 'typeorm';
 import { VillageEntity } from '../entities/village.entity';
 import {
@@ -30,7 +31,7 @@ export class TypeOrmVillageRelationsRepository
   ): Promise<VillageRelationEntity[]> {
     return this.relationRepo.find({
       where: relationType ? { villageId, relationType } : { villageId },
-      order: { distanceKm: 'ASC', createdAt: 'ASC' },
+      order: { relationType: 'ASC', distanceKm: 'ASC' },
     });
   }
 
@@ -48,16 +49,31 @@ export class TypeOrmVillageRelationsRepository
     });
   }
 
-  create(data: Partial<VillageRelationEntity>): Promise<VillageRelationEntity> {
-    const entity = this.relationRepo.create(data);
-    return this.relationRepo.save(entity);
+  create(
+    data: Partial<VillageRelationEntity>,
+    manager?: EntityManager,
+  ): Promise<VillageRelationEntity> {
+    const repo = manager
+      ? manager.getRepository(VillageRelationEntity)
+      : this.relationRepo;
+    const entity = repo.create(data);
+    return repo.save(entity);
   }
 
-  save(entity: VillageRelationEntity): Promise<VillageRelationEntity> {
-    return this.relationRepo.save(entity);
+  save(
+    entity: VillageRelationEntity,
+    manager?: EntityManager,
+  ): Promise<VillageRelationEntity> {
+    const repo = manager
+      ? manager.getRepository(VillageRelationEntity)
+      : this.relationRepo;
+    return repo.save(entity);
   }
 
-  async delete(id: string): Promise<void> {
-    await this.relationRepo.delete(id);
+  async delete(id: string, manager?: EntityManager): Promise<void> {
+    const repo = manager
+      ? manager.getRepository(VillageRelationEntity)
+      : this.relationRepo;
+    await repo.delete(id);
   }
 }

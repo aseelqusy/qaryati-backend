@@ -1,9 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { AuditService } from '../../common/audit/audit-service.port';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { VillageNameType } from './entities/village-name.entity';
 import {
   type IVillageNamesRepository,
@@ -21,6 +25,8 @@ export class VillageNamesService {
   constructor(
     @Inject(VILLAGE_NAMES_REPOSITORY)
     private readonly namesRepo: IVillageNamesRepository,
+    private readonly dataSource: DataSource,
+    private readonly audit: AuditService,
   ) {}
 
   async findByVillage(
@@ -39,7 +45,7 @@ export class VillageNamesService {
   async create(
     villageId: string,
     dto: CreateVillageNameDto,
-    userId?: string,
+    actor: CurrentUserPayload,
   ): Promise<VillageNameResponseDto> {
     const villageExists = await this.namesRepo.villageExists(villageId);
     if (!villageExists) {
@@ -67,17 +73,43 @@ export class VillageNamesService {
       );
     }
 
-    const created = await this.namesRepo.create({
-      villageId,
-      name: trimmedName,
-      nameType: dto.nameType,
-      language: dto.language?.trim() ?? null,
-      notes: dto.notes ?? null,
-      sourceId: dto.sourceId ?? null,
-      createdBy: userId,
+    const created = await this.dataSource.transaction(async (manager) => {
+      const entity = await this.namesRepo.create(
+        {
+          villageId,
+          name: trimmedName,
+          nameType: dto.nameType,
+          language: dto.language?.trim() ?? null,
+          notes: dto.notes ?? null,
+          sourceId: dto.sourceId ?? null,
+          createdBy: actor.sub,
+        },
+        manager,
+      );
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'create',
+          entity: 'village_names',
+          entityId: entity.id,
+          before: null,
+          after: {
+            villageId: entity.villageId,
+            name: entity.name,
+            nameType: entity.nameType,
+            language: entity.language ?? null,
+            notes: entity.notes ?? null,
+            sourceId: entity.sourceId ?? null,
+          },
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
+      return entity;
     });
 
-    // TODO (Member 1): call AuditService.record() inside a transaction once stub is available
     return VillageNamesMapper.toResponse(created);
   }
 
@@ -85,6 +117,7 @@ export class VillageNamesService {
     villageId: string,
     nameId: string,
     dto: UpdateVillageNameDto,
+    actor: CurrentUserPayload,
   ): Promise<VillageNameResponseDto> {
     const entity = await this.namesRepo.findById(nameId);
     if (!entity || entity.villageId !== villageId) {
@@ -92,6 +125,14 @@ export class VillageNamesService {
         `Village name with id "${nameId}" not found for village "${villageId}"`,
       );
     }
+
+    const before = {
+      name: entity.name,
+      nameType: entity.nameType,
+      language: entity.language ?? null,
+      notes: entity.notes ?? null,
+      sourceId: entity.sourceId ?? null,
+    };
 
     if (dto.sourceId) {
       const sourceExists = await this.namesRepo.sourceExists(dto.sourceId);
@@ -130,12 +171,39 @@ export class VillageNamesService {
       entity.sourceId = dto.sourceId;
     }
 
-    const saved = await this.namesRepo.save(entity);
-    // TODO (Member 1): call AuditService.record() inside a transaction once stub is available
+    const saved = await this.dataSource.transaction(async (manager) => {
+      const updated = await this.namesRepo.save(entity, manager);
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'update',
+          entity: 'village_names',
+          entityId: updated.id,
+          before,
+          after: {
+            name: updated.name,
+            nameType: updated.nameType,
+            language: updated.language ?? null,
+            notes: updated.notes ?? null,
+            sourceId: updated.sourceId ?? null,
+          },
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
+      return updated;
+    });
+
     return VillageNamesMapper.toResponse(saved);
   }
 
-  async remove(villageId: string, nameId: string): Promise<void> {
+  async remove(
+    villageId: string,
+    nameId: string,
+    actor: CurrentUserPayload,
+  ): Promise<void> {
     const entity = await this.namesRepo.findById(nameId);
     if (!entity || entity.villageId !== villageId) {
       throw new NotFoundException(
@@ -143,7 +211,30 @@ export class VillageNamesService {
       );
     }
 
-    await this.namesRepo.delete(nameId);
-    // TODO (Member 1): call AuditService.record() inside a transaction once stub is available
+    const before = {
+      villageId: entity.villageId,
+      name: entity.name,
+      nameType: entity.nameType,
+      language: entity.language ?? null,
+      notes: entity.notes ?? null,
+      sourceId: entity.sourceId ?? null,
+    };
+
+    await this.dataSource.transaction(async (manager) => {
+      await this.namesRepo.delete(nameId, manager);
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'delete',
+          entity: 'village_names',
+          entityId: nameId,
+          before,
+          after: null,
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+    });
   }
 }

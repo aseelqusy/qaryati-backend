@@ -4,6 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { DataSource } from 'typeorm';
+import { AuditService } from '../../common/audit/audit-service.port';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { VillageRelationsService } from './village-relations.service';
 import {
   IVillageRelationsRepository,
@@ -17,9 +20,16 @@ import {
 describe('VillageRelationsService', () => {
   let service: VillageRelationsService;
   let repo: jest.Mocked<IVillageRelationsRepository>;
+  let audit: { record: jest.Mock };
+  let mockManager: Record<string, unknown>;
 
   const villageA = '11111111-1111-1111-1111-111111111111';
   const villageB = '22222222-2222-2222-2222-222222222222';
+  const mockActor = {
+    sub: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    email: 'editor@qaryati.test',
+    role: 'editor',
+  } as CurrentUserPayload;
 
   const mockRelation: VillageRelationEntity = {
     id: '33333333-3333-3333-3333-333333333333',
@@ -42,10 +52,20 @@ describe('VillageRelationsService', () => {
       delete: jest.fn(),
     };
 
+    mockManager = {};
+    const mockDataSource = {
+      transaction: jest.fn((cb: (manager: unknown) => Promise<unknown>) =>
+        cb(mockManager),
+      ),
+    };
+    audit = { record: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         VillageRelationsService,
         { provide: VILLAGE_RELATIONS_REPOSITORY, useValue: mockRepo },
+        { provide: DataSource, useValue: mockDataSource },
+        { provide: AuditService, useValue: audit },
       ],
     }).compile();
 
@@ -65,10 +85,14 @@ describe('VillageRelationsService', () => {
 
   it('throws BadRequestException when relating a village to itself', async () => {
     await expect(
-      service.create(villageA, {
-        relatedVillageId: villageA,
-        relationType: VillageRelationType.NEIGHBOR,
-      }),
+      service.create(
+        villageA,
+        {
+          relatedVillageId: villageA,
+          relationType: VillageRelationType.NEIGHBOR,
+        },
+        mockActor,
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -76,10 +100,14 @@ describe('VillageRelationsService', () => {
     repo.villageExists.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 
     await expect(
-      service.create(villageA, {
-        relatedVillageId: villageB,
-        relationType: VillageRelationType.NEARBY_CITY,
-      }),
+      service.create(
+        villageA,
+        {
+          relatedVillageId: villageB,
+          relationType: VillageRelationType.NEARBY_CITY,
+        },
+        mockActor,
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -88,25 +116,42 @@ describe('VillageRelationsService', () => {
     repo.findDuplicate.mockResolvedValue(mockRelation);
 
     await expect(
-      service.create(villageA, {
-        relatedVillageId: villageB,
-        relationType: VillageRelationType.NEIGHBOR,
-      }),
+      service.create(
+        villageA,
+        {
+          relatedVillageId: villageB,
+          relationType: VillageRelationType.NEIGHBOR,
+        },
+        mockActor,
+      ),
     ).rejects.toThrow(ConflictException);
   });
 
-  it('creates a village relation when valid', async () => {
+  it('creates a village relation and records an audit entry when valid', async () => {
     repo.villageExists.mockResolvedValue(true);
     repo.findDuplicate.mockResolvedValue(null);
     repo.create.mockResolvedValue(mockRelation);
 
-    const result = await service.create(villageA, {
-      relatedVillageId: villageB,
-      relationType: VillageRelationType.NEIGHBOR,
-      distanceKm: 3.5,
-    });
+    const result = await service.create(
+      villageA,
+      {
+        relatedVillageId: villageB,
+        relationType: VillageRelationType.NEIGHBOR,
+        distanceKm: 3.5,
+      },
+      mockActor,
+    );
 
     expect(result.id).toBe(mockRelation.id);
     expect(result.relationType).toBe(VillageRelationType.NEIGHBOR);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: mockActor.sub,
+        action: 'create',
+        entity: 'village_relations',
+        entityId: mockRelation.id,
+      }),
+      mockManager,
+    );
   });
 });

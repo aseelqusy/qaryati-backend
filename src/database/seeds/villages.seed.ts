@@ -2,6 +2,7 @@ import { AppDataSource } from '../data-source';
 import { GovernorateEntity } from '../../modules/villages/entities/governorate.entity';
 import { MunicipalityEntity } from '../../modules/villages/entities/municipality.entity';
 import { VillageEntity } from '../../modules/villages/entities/village.entity';
+import { seedEconomyAndFacilitiesForVillages } from './economy-facilities.seed';
 import {
   VillageNameEntity,
   VillageNameType,
@@ -486,8 +487,13 @@ async function seedVillages() {
     munMap.set(m.nameEn, mun);
   }
 
-  // 3. Seed Real Palestinian Villages + Alternative Names
   const villageMap = new Map<string, VillageEntity>();
+  const allSeededVillages = Array.from(villageMap.values());
+  await seedEconomyAndFacilitiesForVillages(AppDataSource, allSeededVillages, {
+    activitiesPerVillage: 2,
+    facilitiesPerVillage: 2,
+    skipIfExists: true,
+  });
   let createdCount = 0;
 
   for (const v of REAL_VILLAGES) {
@@ -530,7 +536,6 @@ async function seedVillages() {
     villageMap.set(v.nameEn, village);
   }
 
-  // 4. Seed Sample Neighbor Relations
   const relationPairs: [string, string, VillageRelationType, number][] = [
     ['Lifta', 'Deir Yassin', VillageRelationType.NEIGHBOR, 2.1],
     ['Lifta', 'Ein Karem', VillageRelationType.NEIGHBOR, 4.3],
@@ -550,6 +555,12 @@ async function seedVillages() {
     const existing = await relationRepo.findOne({
       where: { villageId: fromV.id, relatedVillageId: toV.id },
     });
+    const allSeededVillages = Array.from(villageMap.values());
+      await seedEconomyAndFacilitiesForVillages(AppDataSource, allSeededVillages, {
+        activitiesPerVillage: 2,
+        facilitiesPerVillage: 2,
+        skipIfExists: true,
+      });
     if (!existing) {
       await relationRepo.save(
         relationRepo.create({
@@ -561,7 +572,6 @@ async function seedVillages() {
       );
     }
   }
-
   console.log(
     `Seeded ${govMap.size} governorates, ${munMap.size} municipalities, and ${REAL_VILLAGES.length} real villages (${createdCount} newly inserted).`,
   );

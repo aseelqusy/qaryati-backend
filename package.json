@@ -24,7 +24,7 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:generate": "npm run typeorm -- migration:generate",
     "openapi:export": "ts-node -r tsconfig-paths/register scripts/export-openapi.ts",
-  "seed": "ts-node -r tsconfig-paths/register src/database/seeds/villages.seed.ts",
+    "seed": "ts-node -r tsconfig-paths/register src/database/seeds/villages.seed.ts",
     "seed:bulk": "ts-node -r tsconfig-paths/register src/database/seeds/villages-bulk.seed.ts"
   },
   "dependencies": {
@@ -43,6 +43,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "helmet": "^8.3.0",
+    "ioredis": "^5.11.1",
     "nestjs-pino": "^5.3.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
