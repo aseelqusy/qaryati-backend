@@ -1241,6 +1241,7 @@
     },
     "/auth/login": {
       "post": {
+        "description": "Authenticates a user using email and password. Limited to 5 requests per minute.",
         "operationId": "AuthController_login",
         "parameters": [],
         "requestBody": {
@@ -1255,9 +1256,26 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Login successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data."
+          },
+          "401": {
+            "description": "Invalid email or password."
+          },
+          "429": {
+            "description": "Too many login attempts."
           }
         },
+        "summary": "User login",
         "tags": [
           "Auth"
         ]
@@ -1265,6 +1283,7 @@
     },
     "/auth/refresh": {
       "post": {
+        "description": "Issues new authentication tokens using a valid refresh token and applies refresh token rotation.",
         "operationId": "AuthController_refresh",
         "parameters": [],
         "requestBody": {
@@ -1279,9 +1298,26 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Tokens refreshed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data."
+          },
+          "401": {
+            "description": "Invalid, expired or revoked refresh token."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "summary": "Refresh authentication tokens",
         "tags": [
           "Auth"
         ]
@@ -1289,6 +1325,7 @@
     },
     "/auth/logout": {
       "post": {
+        "description": "Revokes the provided refresh token to prevent further token renewal.",
         "operationId": "AuthController_logout",
         "parameters": [],
         "requestBody": {
@@ -1303,9 +1340,16 @@
         },
         "responses": {
           "204": {
-            "description": ""
+            "description": "Logout successful. No response body."
+          },
+          "400": {
+            "description": "Invalid request data."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "summary": "User logout",
         "tags": [
           "Auth"
         ]
@@ -1313,13 +1357,39 @@
     },
     "/audit-logs": {
       "get": {
+        "description": "Returns up to 100 recent audit logs ordered from newest to oldest. Accessible only to verifier and admin roles.",
         "operationId": "AuditController_findAll",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Audit logs retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditLogResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Verifier or admin role required."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get audit logs",
         "tags": [
           "Audit"
         ]
@@ -1331,28 +1401,247 @@
         "parameters": [
           {
             "name": "page",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
             }
           },
           {
             "name": "size",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string",
+                            "maxLength": 255,
+                            "pattern": "\\S"
+                          },
+                          "author": {
+                            "type": "string",
+                            "maxLength": 255,
+                            "nullable": true
+                          },
+                          "publisher": {
+                            "type": "string",
+                            "maxLength": 255,
+                            "nullable": true
+                          },
+                          "year": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2026,
+                            "nullable": true
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true
+                          },
+                          "sourceType": {
+                            "type": "string",
+                            "maxLength": 50,
+                            "pattern": "\\S"
+                          },
+                          "reliability": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "author",
+                          "publisher",
+                          "year",
+                          "url",
+                          "sourceType",
+                          "reliability",
+                          "createdAt",
+                          "updatedAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "size",
+                        "total",
+                        "totalPages"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
           }
         },
+        "summary": "List sources",
         "tags": [
-          "Sources"
+          "sources"
+        ]
+      },
+      "post": {
+        "operationId": "SourcesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "pattern": "\\S"
+                    },
+                    "author": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "nullable": true
+                    },
+                    "publisher": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "nullable": true
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2026,
+                      "nullable": true
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "nullable": true
+                    },
+                    "sourceType": {
+                      "type": "string",
+                      "maxLength": 50,
+                      "pattern": "\\S"
+                    },
+                    "reliability": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "author",
+                    "publisher",
+                    "year",
+                    "url",
+                    "sourceType",
+                    "reliability",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a source",
+        "tags": [
+          "sources"
         ]
       }
     },
@@ -1365,17 +1654,213 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "pattern": "\\S"
+                    },
+                    "author": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "nullable": true
+                    },
+                    "publisher": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "nullable": true
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2026,
+                      "nullable": true
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "nullable": true
+                    },
+                    "sourceType": {
+                      "type": "string",
+                      "maxLength": 50,
+                      "pattern": "\\S"
+                    },
+                    "reliability": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "author",
+                    "publisher",
+                    "year",
+                    "url",
+                    "sourceType",
+                    "reliability",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "404": {
+            "description": "Requested resource not found"
           }
         },
+        "summary": "Get source by ID",
         "tags": [
-          "Sources"
+          "sources"
+        ]
+      },
+      "patch": {
+        "operationId": "SourcesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "pattern": "\\S"
+                    },
+                    "author": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "nullable": true
+                    },
+                    "publisher": {
+                      "type": "string",
+                      "maxLength": 255,
+                      "nullable": true
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2026,
+                      "nullable": true
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "nullable": true
+                    },
+                    "sourceType": {
+                      "type": "string",
+                      "maxLength": 50,
+                      "pattern": "\\S"
+                    },
+                    "reliability": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "author",
+                    "publisher",
+                    "year",
+                    "url",
+                    "sourceType",
+                    "reliability",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a source",
+        "tags": [
+          "sources"
         ]
       }
     },
@@ -1388,17 +1873,393 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "referenceYear": {
+                            "type": "integer"
+                          },
+                          "primary": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "villageId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                              },
+                              "referenceYear": {
+                                "type": "integer",
+                                "minimum": 1800,
+                                "maximum": 2026
+                              },
+                              "sourceId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pending",
+                                  "verified",
+                                  "rejected"
+                                ]
+                              },
+                              "rejectionReason": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "reliability": {
+                                "type": "integer",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "villageId",
+                              "value",
+                              "referenceYear",
+                              "sourceId",
+                              "status",
+                              "rejectionReason",
+                              "version",
+                              "updatedAt",
+                              "reliability"
+                            ],
+                            "nullable": true
+                          },
+                          "alternatives": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "villageId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "value": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 2147483647
+                                },
+                                "referenceYear": {
+                                  "type": "integer",
+                                  "minimum": 1800,
+                                  "maximum": 2026
+                                },
+                                "sourceId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "verified",
+                                    "rejected"
+                                  ]
+                                },
+                                "rejectionReason": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "version": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "updatedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                },
+                                "reliability": {
+                                  "type": "integer",
+                                  "nullable": true
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "villageId",
+                                "value",
+                                "referenceYear",
+                                "sourceId",
+                                "status",
+                                "rejectionReason",
+                                "version",
+                                "updatedAt",
+                                "reliability"
+                              ]
+                            }
+                          },
+                          "hasAlternatives": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "referenceYear",
+                          "primary",
+                          "alternatives",
+                          "hasAlternatives"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "size",
+                        "total",
+                        "totalPages"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "404": {
+            "description": "Requested resource not found"
           }
         },
         "tags": [
-          "Population"
+          "population-records"
+        ]
+      },
+      "post": {
+        "operationId": "PopulationWriteController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePopulationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "record": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "villageId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "referenceYear": {
+                          "type": "integer",
+                          "minimum": 1800,
+                          "maximum": 2026
+                        },
+                        "sourceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "verified",
+                            "rejected"
+                          ]
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reliability": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "villageId",
+                        "value",
+                        "referenceYear",
+                        "sourceId",
+                        "status",
+                        "rejectionReason",
+                        "version",
+                        "updatedAt",
+                        "reliability"
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "fromYear": {
+                            "type": "integer"
+                          },
+                          "toYear": {
+                            "type": "integer"
+                          },
+                          "growthPercentage": {
+                            "type": "number"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "fromYear",
+                          "toYear",
+                          "growthPercentage",
+                          "message"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "record",
+                    "warnings"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          },
+          "409": {
+            "description": "Duplicate record, invalid state or version conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a population record",
+        "tags": [
+          "population-records"
         ]
       }
     },
@@ -1411,29 +2272,616 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "referenceYear": {
+                        "type": "integer"
+                      },
+                      "population": {
+                        "type": "integer"
+                      },
+                      "previousYear": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "previousPopulation": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "populationChange": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "growthPercentage": {
+                        "type": "number",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "referenceYear",
+                      "population",
+                      "previousYear",
+                      "previousPopulation",
+                      "populationChange",
+                      "growthPercentage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "404": {
+            "description": "Requested resource not found"
           }
         },
         "tags": [
-          "Population"
+          "population-records"
+        ]
+      }
+    },
+    "/api/v1/population-records/{id}": {
+      "patch": {
+        "operationId": "PopulationWriteController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePopulationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "record": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "villageId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "referenceYear": {
+                          "type": "integer",
+                          "minimum": 1800,
+                          "maximum": 2026
+                        },
+                        "sourceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "verified",
+                            "rejected"
+                          ]
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reliability": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "villageId",
+                        "value",
+                        "referenceYear",
+                        "sourceId",
+                        "status",
+                        "rejectionReason",
+                        "version",
+                        "updatedAt",
+                        "reliability"
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "fromYear": {
+                            "type": "integer"
+                          },
+                          "toYear": {
+                            "type": "integer"
+                          },
+                          "growthPercentage": {
+                            "type": "number"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "fromYear",
+                          "toYear",
+                          "growthPercentage",
+                          "message"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "record",
+                    "warnings"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          },
+          "409": {
+            "description": "Duplicate record, invalid state or version conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a population record",
+        "tags": [
+          "population-records"
+        ]
+      },
+      "delete": {
+        "operationId": "PopulationWriteController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "required": true,
+            "in": "query",
+            "description": "Version the client read; a stale value returns 409",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Resource deleted successfully"
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          },
+          "409": {
+            "description": "Duplicate record, invalid state or version conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Soft delete a population record",
+        "tags": [
+          "population-records"
+        ]
+      }
+    },
+    "/api/v1/population-records/{id}/verify": {
+      "post": {
+        "operationId": "PopulationWriteController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "villageId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "referenceYear": {
+                      "type": "integer",
+                      "minimum": 1800,
+                      "maximum": 2026
+                    },
+                    "sourceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "verified",
+                        "rejected"
+                      ]
+                    },
+                    "rejectionReason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "reliability": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "villageId",
+                    "value",
+                    "referenceYear",
+                    "sourceId",
+                    "status",
+                    "rejectionReason",
+                    "version",
+                    "updatedAt",
+                    "reliability"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          },
+          "409": {
+            "description": "Duplicate record, invalid state or version conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify a population record",
+        "tags": [
+          "population-records"
+        ]
+      }
+    },
+    "/api/v1/population-records/{id}/reject": {
+      "post": {
+        "operationId": "PopulationWriteController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPopulationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "villageId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "referenceYear": {
+                      "type": "integer",
+                      "minimum": 1800,
+                      "maximum": 2026
+                    },
+                    "sourceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "verified",
+                        "rejected"
+                      ]
+                    },
+                    "rejectionReason": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "reliability": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "villageId",
+                    "value",
+                    "referenceYear",
+                    "sourceId",
+                    "status",
+                    "rejectionReason",
+                    "version",
+                    "updatedAt",
+                    "reliability"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          },
+          "409": {
+            "description": "Duplicate record, invalid state or version conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a population record",
+        "tags": [
+          "population-records"
         ]
       }
     },
     "/users": {
+      "post": {
+        "description": "Creates a new user with the specified role and records an audit log. Admin only.",
+        "operationId": "UsersController_createUser",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid user data."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "409": {
+            "description": "Email already exists."
+          },
+          "429": {
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new user",
+        "tags": [
+          "Users"
+        ]
+      },
       "get": {
+        "description": "Returns the list of users without password hashes. Admin only.",
         "operationId": "UsersController_findAll",
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Users retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get all users",
         "tags": [
           "Users"
         ]
@@ -1441,34 +2889,68 @@
     },
     "/users/{id}": {
       "get": {
+        "description": "Returns a user by their unique UUID. Admin only.",
         "operationId": "UsersController_findById",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "User UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "User retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid user UUID."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "404": {
+            "description": "User not found."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get user by ID",
         "tags": [
           "Users"
         ]
       },
       "patch": {
+        "description": "Updates the user email address and records an audit log. Admin only.",
         "operationId": "UsersController_updateEmail",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "User UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -1485,30 +2967,85 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "User email updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or email address."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "404": {
+            "description": "User not found."
+          },
+          "409": {
+            "description": "Email already exists."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update user email",
         "tags": [
           "Users"
         ]
       },
       "delete": {
+        "description": "Soft deletes a user and records an audit log. Admin only.",
         "operationId": "UsersController_deleteUser",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "User UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "204": {
-            "description": ""
+            "description": "User deleted successfully. No response body."
+          },
+          "400": {
+            "description": "Invalid user UUID."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "404": {
+            "description": "User not found."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Soft delete a user",
         "tags": [
           "Users"
         ]
@@ -1516,13 +3053,16 @@
     },
     "/users/{id}/role": {
       "patch": {
+        "description": "Changes the user role and records an audit log. Admin only.",
         "operationId": "UsersController_updateRole",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "User UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -1539,9 +3079,37 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "User role updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or user role."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "404": {
+            "description": "User not found."
+          },
+          "429": {
+            "description": "Too many requests."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update user role",
         "tags": [
           "Users"
         ]
@@ -1549,13 +3117,16 @@
     },
     "/users/{id}/status": {
       "patch": {
+        "description": "Updates the active status of a user and records an audit log. Admin only.",
         "operationId": "UsersController_updateStatus",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "User UUID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -1572,11 +3143,255 @@
         },
         "responses": {
           "200": {
+            "description": "User status updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID or status value."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Access denied. Admin role required."
+          },
+          "404": {
+            "description": "User not found."
+          },
+          "429": {
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Activate or deactivate a user",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/economic-activities": {
+      "get": {
+        "operationId": "EconomicActivitiesController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
         "tags": [
-          "Users"
+          "EconomicActivities"
+        ]
+      },
+      "post": {
+        "operationId": "EconomicActivitiesController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEconomicActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      }
+    },
+    "/api/v1/economic-activities/{id}": {
+      "patch": {
+        "operationId": "EconomicActivitiesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEconomicActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      },
+      "delete": {
+        "operationId": "EconomicActivitiesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/facilities": {
+      "get": {
+        "operationId": "FacilitiesController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      },
+      "post": {
+        "operationId": "FacilitiesController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      }
+    },
+    "/api/v1/facilities/{id}": {
+      "patch": {
+        "operationId": "FacilitiesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      },
+      "delete": {
+        "operationId": "FacilitiesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
         ]
       }
     },
@@ -3371,21 +5186,460 @@
       },
       "LoginDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Registered user email address",
+            "example": "admin@example.com",
+            "format": "email",
+            "maxLength": 255
+          },
+          "password": {
+            "type": "string",
+            "description": "User password",
+            "example": "ExamplePassword123!",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "AuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT access token used for authenticated requests",
+            "example": "eyJhbGciOiJIUzI1NiJ9.example.signature"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token used to renew authentication tokens",
+            "example": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
       },
       "RefreshTokenDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token issued during login or token rotation",
+            "example": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[a-f0-9]{64}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "AuditLogResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique audit log identifier",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Identifier of the user who performed the action",
+            "format": "uuid",
+            "nullable": true,
+            "example": "550e8400-e29b-41d4-a716-446655440001"
+          },
+          "action": {
+            "type": "string",
+            "description": "Recorded action",
+            "maxLength": 100,
+            "example": "UPDATE_ROLE"
+          },
+          "entity": {
+            "type": "string",
+            "description": "Affected entity",
+            "maxLength": 100,
+            "example": "users"
+          },
+          "entityId": {
+            "type": "string",
+            "description": "Identifier of the affected record",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440002"
+          },
+          "before": {
+            "type": "object",
+            "description": "Record values before the operation",
+            "additionalProperties": true,
+            "nullable": true,
+            "example": {
+              "role": "viewer"
+            }
+          },
+          "after": {
+            "type": "object",
+            "description": "Record values after the operation",
+            "additionalProperties": true,
+            "nullable": true,
+            "example": {
+              "role": "editor"
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Correlation ID of the associated request",
+            "maxLength": 255,
+            "example": "550e8400-e29b-41d4-a716-446655440003"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Audit log creation timestamp",
+            "format": "date-time",
+            "example": "2026-12-02T10:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "action",
+          "entity",
+          "entityId",
+          "before",
+          "after",
+          "requestId",
+          "createdAt"
+        ]
+      },
+      "CreateSourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "\\S"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2026,
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "sourceType": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "\\S"
+          },
+          "reliability": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "title",
+          "sourceType",
+          "reliability"
+        ]
+      },
+      "UpdateSourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "\\S"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2026,
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "sourceType": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "\\S"
+          },
+          "reliability": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        }
+      },
+      "CreatePopulationDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "referenceYear": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 2026
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value",
+          "referenceYear",
+          "sourceId"
+        ]
+      },
+      "UpdatePopulationDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "referenceYear": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 2026
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "ExpectedVersionDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Version the client read; a stale value returns 409"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "RejectPopulationDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "User email address",
+            "example": "editor@example.com",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "User password",
+            "example": "ExamplePassword123!",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          },
+          "role": {
+            "type": "string",
+            "description": "Assigned user role",
+            "enum": [
+              "viewer",
+              "editor",
+              "verifier",
+              "admin"
+            ],
+            "example": "editor"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "role"
+        ]
+      },
+      "UserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique user identifier",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "email": {
+            "type": "string",
+            "description": "User email address",
+            "format": "email",
+            "example": "editor@example.com"
+          },
+          "role": {
+            "type": "string",
+            "description": "Current user role",
+            "enum": [
+              "viewer",
+              "editor",
+              "verifier",
+              "admin"
+            ],
+            "example": "editor"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Current account activation status",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Account creation timestamp",
+            "format": "date-time",
+            "example": "2026-12-02T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last account update timestamp",
+            "format": "date-time",
+            "example": "2026-12-02T11:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "UpdateUserDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "New user email address",
+            "example": "updated@example.com",
+            "format": "email",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "email"
+        ]
       },
       "UpdateUserRoleDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "New user role",
+            "enum": [
+              "viewer",
+              "editor",
+              "verifier",
+              "admin"
+            ],
+            "example": "verifier"
+          }
+        },
+        "required": [
+          "role"
+        ]
       },
       "UpdateUserStatusDto": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the user account is active",
+            "example": false
+          }
+        },
+        "required": [
+          "isActive"
+        ]
+      },
+      "CreateEconomicActivityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateEconomicActivityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateFacilityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateFacilityDto": {
         "type": "object",
         "properties": {}
       },
@@ -3572,19 +5826,6 @@
             "type": "number",
             "minimum": 1,
             "description": "Stale values return 409"
-          }
-        },
-        "required": [
-          "expectedVersion"
-        ]
-      },
-      "ExpectedVersionDto": {
-        "type": "object",
-        "properties": {
-          "expectedVersion": {
-            "type": "number",
-            "minimum": 1,
-            "description": "Version the client read; a stale value returns 409"
           }
         },
         "required": [
