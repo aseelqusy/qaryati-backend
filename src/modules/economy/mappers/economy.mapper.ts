@@ -1,13 +1,28 @@
+
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { EconomicActivityEntity } from '../entities/economic-activity.entity';
 import { FacilityEntity } from '../entities/facility.entity';
+
 import {
   EconomicActivityResponseDto,
+  EconomyLinksDto,
   FacilityResponseDto,
   PaginatedResponseDto,
 } from '../dto/economy-response.dto';
 
+@Injectable()
 export class EconomyMapper {
-  static toActivityResponse(
+  constructor(private readonly configService: ConfigService) {}
+
+  private getBaseUrl(): string {
+    return this.configService
+      .getOrThrow<string>('API_BASE_URL')
+      .replace(/\/+$/, '');
+  }
+
+  toActivityResponse(
     entity: EconomicActivityEntity,
   ): EconomicActivityResponseDto {
     return {
@@ -18,10 +33,13 @@ export class EconomyMapper {
       description: entity.description ?? null,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      links: this.toLinks(entity.villageId),
     };
   }
 
-  static toFacilityResponse(entity: FacilityEntity): FacilityResponseDto {
+  toFacilityResponse(
+    entity: FacilityEntity,
+  ): FacilityResponseDto {
     return {
       id: entity.id,
       villageId: entity.villageId,
@@ -29,11 +47,23 @@ export class EconomyMapper {
       name: entity.name,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      links: this.toLinks(entity.villageId),
     };
   }
 
-  static toPaginated<TEntity, TDto>(
-    result: { items: TEntity[]; total: number; page: number; size: number },
+  private toLinks(villageId: string): EconomyLinksDto {
+    return {
+      self: `${this.getBaseUrl()}/api/v1/villages/${villageId}`,
+    };
+  }
+
+  toPaginated<TEntity, TDto>(
+    result: {
+      items: TEntity[];
+      total: number;
+      page: number;
+      size: number;
+    },
     mapFn: (entity: TEntity) => TDto,
   ): PaginatedResponseDto<TDto> {
     return {
