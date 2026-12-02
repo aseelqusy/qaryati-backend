@@ -1,5 +1,4 @@
-﻿
-import { INestApplication } from '@nestjs/common';
+﻿import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -223,6 +222,135 @@ describe('UsersController (e2e)', () => {
           role: 'admin',
         })
         .expect(403);
+    });
+
+    // --------------------------------------------------
+    // Password Policy E2E Tests
+    // --------------------------------------------------
+
+    it('should reject passwords shorter than 8 characters', async () => {
+      const email = `short-password-${randomUUID()}@test.local`;
+
+      await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          email,
+          password: 'abc123',
+          role: 'viewer',
+        })
+        .expect(400);
+
+      const savedUser = await usersRepository.findOneBy({
+        email,
+      });
+
+      expect(savedUser).toBeNull();
+    });
+
+    it('should reject passwords longer than 128 characters', async () => {
+      const email = `long-password-${randomUUID()}@test.local`;
+
+      await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          email,
+          password: 'a'.repeat(129),
+          role: 'viewer',
+        })
+        .expect(400);
+
+      const savedUser = await usersRepository.findOneBy({
+        email,
+      });
+
+      expect(savedUser).toBeNull();
+    });
+
+    it('should reject common passwords', async () => {
+      const email = `common-password-${randomUUID()}@test.local`;
+      const requestId = randomUUID();
+
+      const response = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('x-request-id', requestId)
+        .send({
+          email,
+          password: 'password123',
+          role: 'viewer',
+        })
+        .expect(400);
+
+      expect(response.body.message).toBe(
+        'Common passwords are not allowed',
+      );
+
+      const savedUser = await usersRepository.findOneBy({
+        email,
+      });
+
+      expect(savedUser).toBeNull();
+
+      // Rejected requests must not create a CREATE_USER audit entry.
+      const auditRows = await usersRepository.query(
+        `SELECT action
+         FROM audit_logs
+         WHERE request_id = $1
+         AND action = 'CREATE_USER'`,
+        [requestId],
+      );
+
+      expect(auditRows).toHaveLength(0);
+    });
+
+    it('should reject common passwords regardless of case', async () => {
+      const email = `uppercase-password-${randomUUID()}@test.local`;
+
+      const response = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          email,
+          password: 'PASSWORD123',
+          role: 'viewer',
+        })
+        .expect(400);
+
+      expect(response.body.message).toBe(
+        'Common passwords are not allowed',
+      );
+
+      const savedUser = await usersRepository.findOneBy({
+        email,
+      });
+
+      expect(savedUser).toBeNull();
+    });
+
+    it('should reject common passwords with surrounding spaces', async () => {
+      const email = `spaces-password-${randomUUID()}@test.local`;
+
+      const response = await request(app.getHttpServer())
+        .post('/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          email,
+          password: '  password123  ',
+          role: 'viewer',
+        })
+        .expect(400);
+
+      expect(response.body.message).toBe(
+        'Common passwords are not allowed',
+      );
+
+      const savedUser = await usersRepository.findOneBy({
+        email,
+      });
+
+      expect(savedUser).toBeNull();
     });
   });
 

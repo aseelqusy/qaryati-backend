@@ -1,4 +1,3 @@
-
 import {
   ConflictException,
   Inject,
@@ -13,6 +12,7 @@ import type { PasswordHasherPort } from '../auth/domain/ports/password-hasher.po
 
 import { DatabaseAuditService } from '../audit/services/database-audit.service';
 import { UserEntity } from './entities/user.entity';
+import { validatePassword } from '../security/password-policy';
 
 export interface AuditContext {
   actorId: string;
@@ -59,6 +59,10 @@ export class UsersAuditService {
     input: CreateUserInput,
     context: AuditContext,
   ): Promise<AuditedUserResponse> {
+
+    // Validate password policy before hashing.
+    validatePassword(input.password);
+
     const passwordHash = await this.passwordHasher.hash(
       input.password,
     );

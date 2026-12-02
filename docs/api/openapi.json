@@ -5499,14 +5499,16 @@
             "type": "string",
             "description": "User email address",
             "example": "editor@example.com",
-            "format": "email"
+            "format": "email",
+            "maxLength": 255
           },
           "password": {
             "type": "string",
-            "description": "User password",
+            "description": "User password. Must contain between 8 and 128 characters and must not be a common password.",
             "example": "ExamplePassword123!",
             "format": "password",
             "minLength": 8,
+            "maxLength": 128,
             "writeOnly": true
           },
           "role": {

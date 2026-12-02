@@ -1,204 +1,518 @@
 
 # Qaryati — Auth & Security Module
 
+- Owner: Member 1
+- Branch: `feat/auth-security`
+- Target: `dev`
+
 ## 1. Overview
 
-The Auth & Security module provides authentication,
-authorization, user management, audit logging, and
-security controls for the Qaryati backend.
+The Auth & Security module provides:
 
-Technologies:
-- NestJS and TypeScript
-- PostgreSQL and TypeORM
-- JWT authentication
-- Argon2 password hashing
-- Pino structured logging
+- Authentication and authorization.
+- User management.
+- JWT access tokens.
+- Refresh token rotation and revocation.
+- Role-based access control (RBAC).
+- Transactional audit logging.
+- Password policy and Argon2id hashing.
+- Structured logging and correlation IDs.
+- Rate limiting, CORS and Helmet protection.
 
-## 2. Authentication
+### Technologies
+
+- NestJS and TypeScript.
+- PostgreSQL and TypeORM.
+- Passport JWT.
+- Argon2id.
+- Pino.
+- NestJS Throttler.
+- Jest, Supertest and k6.
+- Swagger and Apidog.
+
+## 2. Environment Configuration
+
+Configure the required database connection settings and JWT secret in the local `.env` file.
+
+Additional CORS configuration:
+
+```env
+CORS_ORIGINS=http://localhost:3001,http://localhost:5173
+```
+
+These origins are examples for local development.
+
+Production origins must be configured according to the deployed frontend.
+
+Never commit `.env`, plaintext passwords, JWT secrets or authentication tokens to Git.
+
+## 3. Authentication
 
 ### POST /auth/login
+
 Authenticates an active user using email and password.
 
 Request:
-{
-  "email": "user@example.com",
-  "password": "ExamplePassword123!"
-}
 
-Success: 200 OK
+```json
+{
+  "email": "admin@example.com",
+  "password": "<your-password>"
+}
+```
+
+Success: HTTP 200 OK.
 
 Response:
+
+```json
 {
   "accessToken": "<access-token>",
   "refreshToken": "<refresh-token>"
 }
+```
 
-Invalid credentials: 401 Unauthorized.
+Possible errors:
+
+- 400 Bad Request: invalid request data.
+- 401 Unauthorized: invalid credentials or inactive account.
+- 429 Too Many Requests: login rate limit exceeded.
+
+Access tokens expire after 15 minutes.
 
 ### POST /auth/refresh
+
 Issues a new access token and rotates the refresh token.
 
 Request:
+
+```json
 {
   "refreshToken": "<refresh-token>"
 }
+```
 
-Success: 200 OK.
+Success: HTTP 200 OK.
 
-An expired, revoked, or previously rotated refresh token
-is rejected with 401 Unauthorized.
+Response:
+
+```json
+{
+  "accessToken": "<new-access-token>",
+  "refreshToken": "<new-refresh-token>"
+}
+```
+
+Refresh tokens expire after 7 days from issuance or rotation.
+
+Expired, revoked or previously consumed refresh tokens are rejected with HTTP 401.
+
+Refresh tokens are stored as hashes in the database.
 
 ### POST /auth/logout
+
 Revokes the supplied refresh token.
 
 Request:
+
+```json
 {
   "refreshToken": "<refresh-token>"
 }
+```
 
-Success: 204 No Content.
+Success: HTTP 204 No Content.
 
-## 3. Authorization
+Logout revokes the refresh token. An already-issued access token may remain valid until its expiration, subject to account status and authorization checks.
 
-The system uses JWT authentication and role-based
-access control (RBAC).
+## 4. Authorization
+
+The system uses JWT authentication and role-based access control.
 
 Supported roles:
-- viewer
-- editor
-- verifier
-- admin
 
-User administration is restricted to the admin role.
+| Role | Description |
+| --- | --- |
+| viewer | Read access to permitted resources |
+| editor | Editing access to permitted resources |
+| verifier | Verification and authorized audit access |
+| admin | Administrative access and user management |
+
+Permissions are enforced according to each endpoint's role requirements.
+
+Protected requests must include:
+
+```http
+Authorization: Bearer <access-token>
+```
+
+The JWT strategy retrieves the current user and role from the database.
+
+Missing or inactive users are rejected.
+
+- HTTP 401: authentication required or invalid.
+- HTTP 403: insufficient permissions.
 
 Public self-registration is not provided.
-Administrators create accounts through POST /users.
 
-## 4. User Management
+## 5. User Management
 
-The following endpoints require an authenticated
-admin account:
+All user-management endpoints require the admin role.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| POST | /users | Create a user |
-| GET | /users | List users |
-| GET | /users/:id | Get user by ID |
-| PATCH | /users/:id | Update user details |
-| PATCH | /users/:id/role | Update user role |
-| PATCH | /users/:id/status | Activate or deactivate |
-| DELETE | /users/:id | Soft-delete a user |
+| POST | `/users` | Create a user |
+| GET | `/users` | List users |
+| GET | `/users/:id` | Retrieve a user |
+| PATCH | `/users/:id` | Update email |
+| PATCH | `/users/:id/role` | Update role |
+| PATCH | `/users/:id/status` | Activate or deactivate |
+| DELETE | `/users/:id` | Soft-delete a user |
 
-Passwords are hashed with Argon2 and password hashes
-are excluded from API responses.
+### Create User
 
-## 5. Refresh Token Security
+Request:
 
-Refresh tokens are stored as hashes rather than
-plaintext values.
+```json
+{
+  "email": "editor@example.com",
+  "password": "ExamplePassword123!",
+  "role": "editor"
+}
+```
 
-The refresh-token lifecycle supports:
-- Token issuance during login
-- Token rotation during refresh
-- Revocation during logout
-- Expiration checks
-- Rejection of revoked or reused tokens
-- Rejection when the related account is inactive
+Success: HTTP 201 Created.
+
+Duplicate email addresses return HTTP 409 Conflict.
+
+### Password Policy
+
+The user creation password policy requires:
+
+- Minimum length: 8 characters.
+- Maximum length: 128 characters.
+- Passwords must not match the local common-password blocklist.
+
+Common-password comparison is case-insensitive and ignores surrounding whitespace.
+
+Invalid passwords return HTTP 400 Bad Request.
+
+Password validation is performed before hashing and persistence.
+
+Passwords are hashed using Argon2id.
+
+Plaintext passwords and password hashes are excluded from API responses and user-management audit records.
+
+### Update Role
+
+```http
+PATCH /users/:id/role
+```
+
+Request:
+
+```json
+{
+  "role": "verifier"
+}
+```
+
+### Update Account Status
+
+```http
+PATCH /users/:id/status
+```
+
+Request:
+
+```json
+{
+  "isActive": false
+}
+```
+
+Inactive accounts cannot authenticate or access JWT-protected endpoints.
 
 ## 6. Audit Logging
 
-Important user-management changes are recorded in
-the audit_logs table.
+User-management changes are recorded in the `audit_logs` table.
 
-Audit records include:
-- user_id
-- action
-- entity
-- entity_id
-- before
-- after
-- request_id
-- created_at
+Supported audit actions include:
 
-The audit implementation uses database transactions
-to keep changes and audit records consistent.
+- CREATE_USER
+- UPDATE_EMAIL
+- UPDATE_ROLE
+- UPDATE_STATUS
+- SOFT_DELETE
 
-Related ADR:
-docs/adr/adr-005-audit-transaction.md
+Audit records contain:
 
-Related ERD:
-docs/erd/security.md
+- User ID.
+- Action.
+- Entity.
+- Entity ID.
+- Before and after values.
+- Request ID.
+- Creation timestamp.
 
-## 7. Security and Observability
+Database mutations and their corresponding audit records are executed within the same transaction.
 
-### Pino Logging
-Structured JSON logs include a request correlation ID.
+### GET /audit-logs
+
+Retrieves recent audit records.
+
+Allowed roles:
+
+- admin
+- verifier
+
+A valid access token is required.
+
+Related decision:
+
+[ADR 5 — Audit Within Database Transaction](adr/adr-005-audit-transaction.md)
+
+Related data model:
+
+[Security ERD](erd/security.md)
+
+## 7. Security & Observability
+
+### Structured Logging
+
+Pino provides structured JSON logging, including HTTP status codes and response duration.
+
+Sensitive data redaction is configured for:
+
+- Authorization headers.
+- Cookies.
+- Password fields.
+- Refresh token fields.
+- Set-Cookie response headers.
+
+Additional manual logs must also avoid sensitive information.
 
 ### Correlation ID
-Requests use an x-request-id header.
-The request ID is propagated to audit records.
+
+Each request receives a valid UUID-based correlation ID.
+
+The request ID is returned through the `x-request-id` response header and propagated to transactional audit records.
 
 ### Rate Limiting
-The application uses @nestjs/throttler.
-The configured global limit is 100 requests per minute.
-The login endpoint is limited to 5 attempts per minute.
+
+| Scope | Limit |
+| --- | --- |
+| Global | 100 requests per minute |
+| Login | 5 requests per minute |
+
+Exceeding the configured limit returns HTTP 429 Too Many Requests.
+
+The login limit was verified through a local test: five invalid attempts returned HTTP 401, and the sixth returned HTTP 429.
 
 ### CORS
-Allowed origins are configured explicitly.
+
+Allowed origins are configured through `CORS_ORIGINS`.
+
 Wildcard origins are not used.
 
+Local preflight testing confirmed the expected CORS behavior for both allowed and untrusted origins.
+
 ### Helmet
-Security-related HTTP response headers are enabled.
+
+Helmet enables security-related HTTP response headers.
 
 ### Input Validation
-NestJS ValidationPipe uses:
-- whitelist: true
-- forbidNonWhitelisted: true
-- transform: true
 
-## 8. Testing
+The application uses NestJS ValidationPipe with:
 
-The module has been tested using Jest, Supertest,
-and a dedicated PostgreSQL test database.
+- `whitelist: true`
+- `forbidNonWhitelisted: true`
+- `transform: true`
 
-Verified E2E and integration results:
+## 8. Development Seeds
 
-| Test suite | Passed |
-| --- | ---: |
-| Auth & RBAC E2E | 6 |
-| Users E2E | 21 |
-| Refresh Token Integration | 3 |
-| Auth Lifecycle E2E | 1 |
-| Total | 31 |
+### User Seed
 
-Tests that write database records must use
-qaryati_test_db, not the main qaryati_db database.
+Script:
 
-The module also passed TypeScript checking and
-the NestJS build command.
+`src/database/seeds/users.seed.ts`
 
-## 9. Security Review
+PowerShell:
 
-Dependency auditing identified known vulnerabilities,
-including high-severity issues in some production
-dependencies.
+```powershell
+$secure = Read-Host "Enter seed password" -AsSecureString
+$env:SEED_USER_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 
-Dependency updates were deferred to avoid unreviewed
-changes to packages shared by the team.
+npm.cmd run seed:users
 
-These vulnerabilities should be reviewed and addressed
-before public deployment.
+Remove-Item Env:SEED_USER_PASSWORD
+Remove-Variable secure
+```
 
-## 10. Project Documentation
+The seed creates four development accounts:
 
-API documentation: Qaryati API project in Apidog.
+| Email | Role |
+| --- | --- |
+| admin@example.com | admin |
+| editor@example.com | editor |
+| verifier@example.com | verifier |
+| viewer@example.com | viewer |
 
-Architecture decision:
-docs/adr/adr-005-audit-transaction.md
+The supplied seed password must contain between 12 and 128 characters.
 
-Security ERD:
-docs/erd/security.md
+Existing accounts are skipped and their passwords are not overwritten.
 
-Note: The API paths above represent the controller routes.
-The project-wide /api/v1 versioning requirement must be
-verified during final integration.
+Development seed accounts must not be used in production.
+
+### Bulk User Generator
+
+Script:
+
+`src/database/seeds/users-bulk.seed.ts`
+
+PowerShell:
+
+```powershell
+$env:DB_NAME="qaryati_test_db"
+$env:SEED_USER_COUNT="100"
+
+$secure = Read-Host "Enter seed password" -AsSecureString
+$env:SEED_USER_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+
+npm.cmd run seed:users:bulk
+
+Remove-Item Env:SEED_USER_PASSWORD
+Remove-Item Env:SEED_USER_COUNT
+Remove-Item Env:DB_NAME
+Remove-Variable secure
+```
+
+The generator supports configurable user counts and distributes accounts across the four supported roles.
+
+Bulk generation is restricted to the dedicated test database.
+
+## 9. Running & Testing
+
+### Build
+
+```powershell
+npm.cmd run build
+```
+
+### Start Development Server
+
+```powershell
+npm.cmd run start:dev
+```
+
+Default local API address:
+
+`http://localhost:3000`
+
+### Password Policy Unit Tests
+
+```powershell
+npm.cmd test -- --runInBand password-policy.spec.ts
+```
+
+### Project Unit and Integration Tests
+
+```powershell
+$env:DB_NAME="qaryati_test_db"
+
+npm.cmd test -- --runInBand
+
+Remove-Item Env:DB_NAME
+```
+
+### E2E Tests
+
+```powershell
+$env:DB_NAME="qaryati_test_db"
+
+npm.cmd run test:e2e -- --runInBand
+
+Remove-Item Env:DB_NAME
+```
+
+Database-writing tests must use `qaryati_test_db` rather than the main application database.
+
+### k6 Authentication Smoke Test
+
+Start the local application before running the smoke test.
+
+Provide the current password of the development admin and viewer accounts through the environment.
+
+```powershell
+$secure = Read-Host "Enter test account password" -AsSecureString
+$env:SEED_USER_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+
+k6 run test/k6/auth-smoke.js
+
+Remove-Item Env:SEED_USER_PASSWORD
+Remove-Variable secure
+```
+
+The script verifies:
+
+- Admin and viewer authentication.
+- Rejection of invalid credentials.
+- User-management authorization.
+- Audit access.
+- Refresh token rotation.
+- Logout and refresh token revocation.
+
+The smoke test is not a load or stress benchmark.
+
+Detailed test and benchmark results are maintained in the [Security Report](report/security.md).
+
+## 10. API Documentation
+
+Swagger UI:
+
+`http://localhost:3000/api/docs`
+
+OpenAPI export:
+
+```powershell
+npm.cmd run openapi:export
+```
+
+OpenAPI specification:
+
+[openapi.json](api/openapi.json)
+
+Shared Apidog project:
+
+[Qaryati API](https://app.apidog.com/project/1423043)
+
+The Authentication, Users and Audit endpoints are documented in Swagger and Apidog.
+
+## 11. Dependency Security & Known Limitations
+
+Dependency auditing:
+
+```powershell
+npm.cmd audit --omit=dev
+npm.cmd audit
+```
+
+Known dependency vulnerabilities remain unresolved.
+
+Automatic dependency updates were deferred pending coordinated team review and regression testing.
+
+The application should not be considered production-ready until the reported vulnerabilities have been addressed.
+
+Authentication, Users and Audit routes currently retain their original unversioned paths for compatibility with integrated tests and existing clients.
+
+Standardization under `/api/v1` is deferred to a coordinated team update.
+
+Additional production-hardening recommendations are documented in the Security Report.
+
+## 12. Related Documentation
+
+- [Final Security Module Report](report/security.md)
+- [Project Report Index](report/README.md)
+- [Security ERD](erd/security.md)
+- [ADR 5 — Transactional Audit Logging](adr/adr-005-audit-transaction.md)
+- [OpenAPI Specification](api/openapi.json)
