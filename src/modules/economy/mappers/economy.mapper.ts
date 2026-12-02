@@ -1,5 +1,9 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
 import { EconomicActivityEntity } from '../entities/economic-activity.entity';
 import { FacilityEntity } from '../entities/facility.entity';
+
 import {
   EconomicActivityResponseDto,
   EconomyLinksDto,
@@ -7,8 +11,17 @@ import {
   PaginatedResponseDto,
 } from '../dto/economy-response.dto';
 
-  export class EconomyMapper {
-    static toActivityResponse(
+@Injectable()
+export class EconomyMapper {
+  constructor(private readonly configService: ConfigService) {}
+
+  private getBaseUrl(): string {
+    return this.configService
+      .getOrThrow<string>('API_BASE_URL')
+      .replace(/\/+$/, '');
+  }
+
+  toActivityResponse(
     entity: EconomicActivityEntity,
   ): EconomicActivityResponseDto {
     return {
@@ -19,11 +32,17 @@ import {
       description: entity.description ?? null,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
-      links: EconomyMapper.toLinks(entity.villageId),
+      links: this.toLinks(
+      entity.villageId,
+      'economic-activities',
+      entity.id,
+    ),
     };
   }
 
-  static toFacilityResponse(entity: FacilityEntity): FacilityResponseDto {
+  toFacilityResponse(
+    entity: FacilityEntity,
+  ): FacilityResponseDto {
     return {
       id: entity.id,
       villageId: entity.villageId,
@@ -31,18 +50,31 @@ import {
       name: entity.name,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
-      links: EconomyMapper.toLinks(entity.villageId),
+      links: this.toLinks(
+      entity.villageId,
+      'facilities',
+      entity.id,
+    ),
     };
   }
 
-  private static toLinks(villageId: string): EconomyLinksDto {
-    return {
-      self: `/api/v1/villages/${villageId}`,
-    };
-  }
+      private toLinks(
+      villageId: string,
+      resource: 'economic-activities' | 'facilities',
+      resourceId: string,
+    ): EconomyLinksDto {
+      return {
+        self: `${this.getBaseUrl()}/api/v1/villages/${villageId}/${resource}/${resourceId}`,
+      };
+    }
 
-  static toPaginated<TEntity, TDto>(
-    result: { items: TEntity[]; total: number; page: number; size: number },
+  toPaginated<TEntity, TDto>(
+    result: {
+      items: TEntity[];
+      total: number;
+      page: number;
+      size: number;
+    },
     mapFn: (entity: TEntity) => TDto,
   ): PaginatedResponseDto<TDto> {
     return {

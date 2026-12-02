@@ -34,46 +34,60 @@ services:
       timeout: 5s
       retries: 5
 
+  
   app:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: qaryati_app
     restart: unless-stopped
+
     environment:
       NODE_ENV: production
 
+      # App configuration
+      PORT: ${PORT:-3000}
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:3000}
+
+      # Database
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USERNAME: postgres
       DB_PASSWORD: secretpassword
       DB_NAME: qaryati_db
 
+      # Redis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       CACHE_ENABLED: "true"
-      JWT_SECRET: "c827b67354d8ca85df233d49a708141d21731ebf42b4738c5a118c574d7641cfcf0784389fa5373f0d4ed14b7b88945fc0d40b45b72ab8e9fcaeac1a1feed78c"
+
+      JWT_SECRET: ${JWT_SECRET}
+
     ports:
-      - '3000:3000'
+      - '${PORT:-3000}:${PORT:-3000}'
+
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+
     command:
       - sh
       - -c
       - node ./node_modules/typeorm/cli.js -d dist/database/data-source.js migration:run && node dist/main.js
+
     healthcheck:
       test:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        - "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
+
 
   seed:
     build:
