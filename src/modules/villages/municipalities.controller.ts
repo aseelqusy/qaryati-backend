@@ -1,4 +1,5 @@
-import {
+import { 
+
   Body,
   Controller,
   Get,
@@ -14,6 +15,7 @@ import {
   ApiOperation,
   ApiResponse,
   ApiTags,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
@@ -35,6 +37,10 @@ export class MunicipalitiesController {
 
   @Get()
   @ApiOperation({ summary: 'List municipalities (optionally by governorate)' })
+  @ApiResponse({ status: 200, type: [MunicipalityResponseDto] })
+ @Get()
+  @ApiOperation({ summary: 'List municipalities (optionally by governorate)' })
+  @ApiQuery({ name: 'governorateId', required: false, format: 'uuid' })
   @ApiResponse({ status: 200, type: [MunicipalityResponseDto] })
   findAll(
     @Query('governorateId', new ParseUUIDPipe({ optional: true }))
