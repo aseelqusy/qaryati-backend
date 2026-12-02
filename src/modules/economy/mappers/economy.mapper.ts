@@ -2,12 +2,13 @@ import { EconomicActivityEntity } from '../entities/economic-activity.entity';
 import { FacilityEntity } from '../entities/facility.entity';
 import {
   EconomicActivityResponseDto,
+  EconomyLinksDto,
   FacilityResponseDto,
   PaginatedResponseDto,
 } from '../dto/economy-response.dto';
 
-export class EconomyMapper {
-  static toActivityResponse(
+  export class EconomyMapper {
+    static toActivityResponse(
     entity: EconomicActivityEntity,
   ): EconomicActivityResponseDto {
     return {
@@ -18,6 +19,7 @@ export class EconomyMapper {
       description: entity.description ?? null,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      links: EconomyMapper.toLinks(entity.villageId),
     };
   }
 
@@ -29,6 +31,13 @@ export class EconomyMapper {
       name: entity.name,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      links: EconomyMapper.toLinks(entity.villageId),
+    };
+  }
+
+  private static toLinks(villageId: string): EconomyLinksDto {
+    return {
+      self: `/api/v1/villages/${villageId}`,
     };
   }
 

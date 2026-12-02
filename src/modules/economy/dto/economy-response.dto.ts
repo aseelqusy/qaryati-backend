@@ -1,6 +1,8 @@
 import { EconomicActivityType } from '../entities/economic-activity.entity';
 import { FacilityType } from '../entities/facility.entity';
-
+export class EconomyLinksDto {
+  self!: string;
+}
 export class EconomicActivityResponseDto {
   id!: string;
   villageId!: string;
@@ -9,6 +11,7 @@ export class EconomicActivityResponseDto {
   description!: string | null;
   createdAt!: Date;
   updatedAt!: Date;
+  links!: EconomyLinksDto;
 }
 
 export class FacilityResponseDto {
@@ -18,8 +21,8 @@ export class FacilityResponseDto {
   name!: string;
   createdAt!: Date;
   updatedAt!: Date;
+  links!: EconomyLinksDto;
 }
-
 export class PaginatedResponseDto<T> {
   items!: T[];
   total!: number;
