@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { DataSource } from 'typeorm';
-
+import { join } from 'node:path';
 if (existsSync('.env')) {
   loadEnvFile('.env');
 }
@@ -17,9 +17,12 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'qaryati_db',
   entities: [
-    'src/modules/**/*.entity.ts',
-    'src/modules/**/*.orm-entity.ts',
+    join(__dirname, '../modules/**/*.entity.{js,ts}'),
+    join(__dirname, '../modules/**/*.orm-entity.{js,ts}'),
   ],
-  migrations: ['src/database/migrations/*.ts'],
+
+  migrations: [
+    join(__dirname, 'migrations/*.{js,ts}'),
+  ],
   synchronize: false,
 });
