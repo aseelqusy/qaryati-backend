@@ -34,7 +34,10 @@ export class EconomicActivitiesService {
     query: QueryEconomicActivityDto,
   ): Promise<PaginatedResult<EconomicActivityEntity>> {
     await this.ensureVillageExists(villageId);
-    const [items, total] = await this.repository.findByVillage(villageId, query);
+    const [items, total] = await this.repository.findByVillage(
+      villageId,
+      query,
+    );
     return { items, total, page: query.page, size: query.size };
   }
 

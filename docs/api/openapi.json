@@ -3181,34 +3181,108 @@
     },
     "/api/v1/villages/{villageId}/economic-activities": {
       "get": {
+        "description": "Returns paginated economic activities belonging to the specified village. This endpoint is publicly accessible.",
         "operationId": "EconomicActivitiesController_findByVillage",
         "parameters": [
           {
             "name": "villageId",
             "required": true,
             "in": "path",
+            "description": "UUID of the village",
             "schema": {
+              "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (minimum: 1)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of records per page (1–100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter economic activities by type",
+            "schema": {
+              "enum": [
+                "crop",
+                "craft",
+                "industry"
+              ],
+              "type": "string",
+              "example": "crop"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Economic activities retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/EconomicActivityResponseDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village UUID or query parameters."
+          },
+          "404": {
+            "description": "Village not found."
           }
         },
+        "summary": "Get economic activities of a village",
         "tags": [
-          "EconomicActivities"
+          "Economic Activities"
         ]
       },
       "post": {
+        "description": "Creates an economic activity for a village. Accessible to editor, verifier, and admin roles.",
         "operationId": "EconomicActivitiesController_create",
         "parameters": [
           {
             "name": "villageId",
             "required": true,
             "in": "path",
+            "description": "UUID of the village",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -3225,23 +3299,51 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Economic activity created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EconomicActivityResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village UUID or request body."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Insufficient permissions."
+          },
+          "404": {
+            "description": "Village not found."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an economic activity",
         "tags": [
-          "EconomicActivities"
+          "Economic Activities"
         ]
       }
     },
     "/api/v1/economic-activities/{id}": {
       "patch": {
+        "description": "Updates an existing economic activity. Editors can update their own records, while verifier and admin roles follow the service authorization rules.",
         "operationId": "EconomicActivitiesController_update",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "UUID of the economic activity",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -3258,65 +3360,188 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Economic activity updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EconomicActivityResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, request body, or empty update."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Insufficient permissions or editor does not own the record."
+          },
+          "404": {
+            "description": "Economic activity not found."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update an economic activity",
         "tags": [
-          "EconomicActivities"
+          "Economic Activities"
         ]
       },
       "delete": {
+        "description": "Soft deletes an economic activity. Accessible only to admin users.",
         "operationId": "EconomicActivitiesController_remove",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "UUID of the economic activity",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "204": {
-            "description": ""
+            "description": "Economic activity deleted successfully."
+          },
+          "400": {
+            "description": "Invalid economic activity UUID."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Admin role required."
+          },
+          "404": {
+            "description": "Economic activity not found."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an economic activity",
         "tags": [
-          "EconomicActivities"
+          "Economic Activities"
         ]
       }
     },
     "/api/v1/villages/{villageId}/facilities": {
       "get": {
+        "description": "Returns paginated facilities belonging to the specified village. This endpoint is publicly accessible.",
         "operationId": "FacilitiesController_findByVillage",
         "parameters": [
           {
             "name": "villageId",
             "required": true,
             "in": "path",
+            "description": "UUID of the village",
             "schema": {
+              "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (minimum: 1)",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of records per page (1–100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter facilities by type",
+            "schema": {
+              "enum": [
+                "school",
+                "clinic",
+                "library",
+                "park",
+                "sports",
+                "community_center"
+              ],
+              "type": "string",
+              "example": "school"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Facilities retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedResponseDto"
+                    },
+                    {
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/FacilityResponseDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village UUID or query parameters."
+          },
+          "404": {
+            "description": "Village not found."
           }
         },
+        "summary": "Get facilities of a village",
         "tags": [
           "Facilities"
         ]
       },
       "post": {
+        "description": "Creates a facility for a village. Accessible to editor, verifier, and admin roles.",
         "operationId": "FacilitiesController_create",
         "parameters": [
           {
             "name": "villageId",
             "required": true,
             "in": "path",
+            "description": "UUID of the village",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -3333,9 +3558,34 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Facility created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilityResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village UUID or request body."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Insufficient permissions."
+          },
+          "404": {
+            "description": "Village not found."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a facility",
         "tags": [
           "Facilities"
         ]
@@ -3343,13 +3593,16 @@
     },
     "/api/v1/facilities/{id}": {
       "patch": {
+        "description": "Updates an existing facility. Editors can update their own records, while verifier and admin roles follow the service authorization rules.",
         "operationId": "FacilitiesController_update",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "UUID of the facility",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -3366,246 +3619,76 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Facility updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilityResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, request body, or empty update."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Insufficient permissions or editor does not own the record."
+          },
+          "404": {
+            "description": "Facility not found."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a facility",
         "tags": [
           "Facilities"
         ]
       },
       "delete": {
+        "description": "Soft deletes a facility. Accessible only to admin users.",
         "operationId": "FacilitiesController_remove",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "UUID of the facility",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "204": {
-            "description": ""
+            "description": "Facility deleted successfully."
+          },
+          "400": {
+            "description": "Invalid facility UUID."
+          },
+          "401": {
+            "description": "Missing or invalid access token."
+          },
+          "403": {
+            "description": "Admin role required."
+          },
+          "404": {
+            "description": "Facility not found."
           }
         },
-        "tags": [
-          "Facilities"
-        ]
-      }
-    },
-    "/api/v1/villages/{villageId}/economic-activities": {
-      "get": {
-        "operationId": "EconomicActivitiesController_findByVillage",
-        "parameters": [
+        "security": [
           {
-            "name": "villageId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
+            "bearer": []
           }
         ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "EconomicActivities"
-        ]
-      },
-      "post": {
-        "operationId": "EconomicActivitiesController_create",
-        "parameters": [
-          {
-            "name": "villageId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEconomicActivityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "EconomicActivities"
-        ]
-      }
-    },
-    "/api/v1/economic-activities/{id}": {
-      "patch": {
-        "operationId": "EconomicActivitiesController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateEconomicActivityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "EconomicActivities"
-        ]
-      },
-      "delete": {
-        "operationId": "EconomicActivitiesController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "EconomicActivities"
-        ]
-      }
-    },
-    "/api/v1/villages/{villageId}/facilities": {
-      "get": {
-        "operationId": "FacilitiesController_findByVillage",
-        "parameters": [
-          {
-            "name": "villageId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Facilities"
-        ]
-      },
-      "post": {
-        "operationId": "FacilitiesController_create",
-        "parameters": [
-          {
-            "name": "villageId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateFacilityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Facilities"
-        ]
-      }
-    },
-    "/api/v1/facilities/{id}": {
-      "patch": {
-        "operationId": "FacilitiesController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateFacilityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Facilities"
-        ]
-      },
-      "delete": {
-        "operationId": "FacilitiesController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
+        "summary": "Delete a facility",
         "tags": [
           "Facilities"
         ]
@@ -5923,173 +6006,6 @@
           "updatedAt"
         ]
       },
-      "CreateSourceDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 255,
-            "pattern": "\\S"
-          },
-          "author": {
-            "type": "string",
-            "maxLength": 255,
-            "nullable": true
-          },
-          "publisher": {
-            "type": "string",
-            "maxLength": 255,
-            "nullable": true
-          },
-          "year": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2026,
-            "nullable": true
-          },
-          "url": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true
-          },
-          "sourceType": {
-            "type": "string",
-            "maxLength": 50,
-            "pattern": "\\S"
-          },
-          "reliability": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5
-          }
-        },
-        "required": [
-          "title",
-          "sourceType",
-          "reliability"
-        ]
-      },
-      "UpdateSourceDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 255,
-            "pattern": "\\S"
-          },
-          "author": {
-            "type": "string",
-            "maxLength": 255,
-            "nullable": true
-          },
-          "publisher": {
-            "type": "string",
-            "maxLength": 255,
-            "nullable": true
-          },
-          "year": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2026,
-            "nullable": true
-          },
-          "url": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true
-          },
-          "sourceType": {
-            "type": "string",
-            "maxLength": 50,
-            "pattern": "\\S"
-          },
-          "reliability": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5
-          }
-        }
-      },
-      "CreatePopulationDto": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "referenceYear": {
-            "type": "integer",
-            "minimum": 1800,
-            "maximum": 2026
-          },
-          "sourceId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "value",
-          "referenceYear",
-          "sourceId"
-        ]
-      },
-      "UpdatePopulationDto": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "referenceYear": {
-            "type": "integer",
-            "minimum": 1800,
-            "maximum": 2026
-          },
-          "sourceId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "expectedVersion": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "expectedVersion"
-        ]
-      },
-      "ExpectedVersionDto": {
-        "type": "object",
-        "properties": {
-          "expectedVersion": {
-            "type": "number",
-            "minimum": 1,
-            "description": "Version the client read; a stale value returns 409"
-          }
-        },
-        "required": [
-          "expectedVersion"
-        ]
-      },
-      "RejectPopulationDto": {
-        "type": "object",
-        "properties": {
-          "expectedVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "reason": {
-            "type": "string",
-            "pattern": "\\S"
-          }
-        },
-        "required": [
-          "expectedVersion",
-          "reason"
-        ]
-      },
       "UpdateUserDto": {
         "type": "object",
         "properties": {
@@ -6137,37 +6053,266 @@
           "isActive"
         ]
       },
+      "PaginatedResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of returned records",
+            "items": {
+              "type": "object"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 100,
+            "description": "Total number of matching records"
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "size": {
+            "type": "number",
+            "example": 20
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ]
+      },
+      "EconomyLinksDto": {
+        "type": "object",
+        "properties": {
+          "self": {
+            "type": "string",
+            "description": "URL pointing to the related village resource",
+            "example": "https://api.qaryati.ps/api/v1/villages/550e8400-e29b-41d4-a716-446655440000"
+          }
+        },
+        "required": [
+          "self"
+        ]
+      },
+      "EconomicActivityResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "villageId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "crop",
+              "craft",
+              "industry"
+            ],
+            "example": "crop"
+          },
+          "name": {
+            "type": "string",
+            "example": "Olive farming"
+          },
+          "description": {
+            "type": "object",
+            "example": "Olive cultivation and production",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T10:00:00.000Z",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T12:00:00.000Z",
+            "format": "date-time"
+          },
+          "links": {
+            "$ref": "#/components/schemas/EconomyLinksDto"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "type",
+          "name",
+          "description",
+          "createdAt",
+          "updatedAt",
+          "links"
+        ]
+      },
       "CreateEconomicActivityDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of economic activity",
+            "enum": [
+              "crop",
+              "craft",
+              "industry"
+            ],
+            "example": "crop"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the economic activity",
+            "example": "Olive farming",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "description": "Additional information about the activity",
+            "example": "Olive cultivation and production"
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ]
       },
       "UpdateEconomicActivityDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of economic activity",
+            "enum": [
+              "crop",
+              "craft",
+              "industry"
+            ],
+            "example": "crop"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the economic activity",
+            "example": "Olive farming",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "description": "Additional information about the activity",
+            "example": "Olive cultivation and production"
+          }
+        }
+      },
+      "FacilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "villageId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "school",
+              "clinic",
+              "library",
+              "park",
+              "sports",
+              "community_center"
+            ],
+            "example": "school"
+          },
+          "name": {
+            "type": "string",
+            "example": "Al-Najah School"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-12-03T10:00:00.000Z",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "2026-12-03T12:00:00.000Z",
+            "format": "date-time"
+          },
+          "links": {
+            "$ref": "#/components/schemas/EconomyLinksDto"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "type",
+          "name",
+          "createdAt",
+          "updatedAt",
+          "links"
+        ]
       },
       "CreateFacilityDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of facility",
+            "enum": [
+              "school",
+              "clinic",
+              "library",
+              "park",
+              "sports",
+              "community_center"
+            ],
+            "example": "school"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the facility",
+            "example": "Al-Najah School",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ]
       },
       "UpdateFacilityDto": {
         "type": "object",
-        "properties": {}
-      },
-      "CreateEconomicActivityDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "UpdateEconomicActivityDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "CreateFacilityDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "UpdateFacilityDto": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of facility",
+            "enum": [
+              "school",
+              "clinic",
+              "library",
+              "park",
+              "sports",
+              "community_center"
+            ],
+            "example": "school"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the facility",
+            "example": "Al-Najah School",
+            "maxLength": 255
+          }
+        }
       },
       "HistoryOverviewResponseDto": {
         "type": "object",

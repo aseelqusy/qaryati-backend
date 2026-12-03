@@ -28,7 +28,10 @@ export class FacilitiesService {
     query: QueryFacilityDto,
   ): Promise<PaginatedResult<FacilityEntity>> {
     await this.ensureVillageExists(villageId);
-    const [items, total] = await this.repository.findByVillage(villageId, query);
+    const [items, total] = await this.repository.findByVillage(
+      villageId,
+      query,
+    );
     return { items, total, page: query.page, size: query.size };
   }
 

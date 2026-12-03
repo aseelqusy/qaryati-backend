@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -36,10 +35,7 @@ import { TypeOrmFacilitiesRepository } from './repositories/typeorm-facilities.r
     AuditModule,
   ],
 
-  controllers: [
-    EconomicActivitiesController,
-    FacilitiesController,
-  ],
+  controllers: [EconomicActivitiesController, FacilitiesController],
 
   providers: [
     EconomicActivitiesService,
