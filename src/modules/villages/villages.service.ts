@@ -551,4 +551,78 @@ export class VillagesService {
 
     return response;
   }
+
+async saveGeocodedLocationIfEmpty(
+  id: string,
+  location: Point,
+  actor: CurrentUserPayload,
+): Promise<VillageResponseDto> {
+  const result = await this.dataSource.transaction(
+    async (manager) => {
+      const existing = await this.villagesRepo.findById(
+        id,
+        manager,
+      );
+
+      if (!existing) {
+        throw new NotFoundException(`Village ${id} not found`);
+      }
+
+      // Keep existing coordinates unchanged.
+      if (existing.location) {
+        return this.villageMapper.toVillageResponse(existing);
+      }
+
+      const updated = await this.villagesRepo.saveLocationIfEmpty(
+        id,
+        existing.version,
+        location,
+        manager,
+      );
+
+      if (!updated) {
+        // Another request may have saved the location.
+        const latest = await this.villagesRepo.findById(
+          id,
+          manager,
+        );
+
+        if (latest?.location) {
+          return this.villageMapper.toVillageResponse(latest);
+        }
+
+        throw new ConflictException(
+          `Village ${id} was modified by another request`,
+        );
+      }
+
+      await this.audit.record(
+        {
+          userId: actor.sub,
+          action: 'update',
+          entity: 'villages',
+          entityId: id,
+          before: {
+            location: null,
+            version: existing.version,
+          },
+          after: {
+            location: updated.location,
+            version: updated.version,
+            source: 'geocoding',
+          },
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
+      return this.villageMapper.toVillageResponse(updated);
+    },
+  );
+
+  await this.invalidateVillageCache(id);
+
+  return result;
+}
+
 }
