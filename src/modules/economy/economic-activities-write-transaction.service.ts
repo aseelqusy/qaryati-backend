@@ -23,15 +23,19 @@ export class EconomicActivitiesWriteTransactionService {
       const created = await service.create(villageId, dto, userId);
       const after = await orm.findOneByOrFail({ id: created.id });
 
-      await this.audit.record({
-        userId,
-        action: 'create',
-        entity: 'economic_activities',
-        entityId: created.id,
-        before: null,
-        after: { ...after } as Record<string, unknown>,
-        requestId: randomUUID(),
-      });
+      await this.audit.record(
+        {
+          userId,
+          action: 'create',
+          entity: 'economic_activities',
+          entityId: created.id,
+          before: null,
+          after: { ...after } as Record<string, unknown>,
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
       return after;
     });
   }
@@ -47,15 +51,19 @@ export class EconomicActivitiesWriteTransactionService {
       const before = await this.lock(orm, id);
       const updated = await service.update(id, dto, userId, role);
 
-      await this.audit.record({
-        userId,
-        action: 'update',
-        entity: 'economic_activities',
-        entityId: id,
-        before: { ...before } as Record<string, unknown>,
-        after: { ...updated } as Record<string, unknown>,
-        requestId: randomUUID(),
-      });
+      await this.audit.record(
+        {
+          userId,
+          action: 'update',
+          entity: 'economic_activities',
+          entityId: id,
+          before: { ...before } as Record<string, unknown>,
+          after: { ...updated } as Record<string, unknown>,
+          requestId: randomUUID(),
+        },
+        manager,
+      );
+
       return updated;
     });
   }
@@ -70,15 +78,18 @@ export class EconomicActivitiesWriteTransactionService {
         withDeleted: true,
       });
 
-      await this.audit.record({
-        userId,
-        action: 'delete',
-        entity: 'economic_activities',
-        entityId: id,
-        before: { ...before } as Record<string, unknown>,
-        after: { ...after } as Record<string, unknown>,
-        requestId: randomUUID(),
-      });
+      await this.audit.record(
+        {
+          userId,
+          action: 'delete',
+          entity: 'economic_activities',
+          entityId: id,
+          before: { ...before } as Record<string, unknown>,
+          after: { ...after } as Record<string, unknown>,
+          requestId: randomUUID(),
+        },
+        manager,
+      );
     });
   }
 

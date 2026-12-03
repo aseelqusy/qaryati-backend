@@ -7,9 +7,7 @@ import { QueryEconomicActivityDto } from '../dto/query-economic-activity.dto';
 import { EconomicActivitiesRepository } from './economic-activities.repository.interface';
 
 @Injectable()
-export class TypeOrmEconomicActivitiesRepository
-  implements EconomicActivitiesRepository
-{
+export class TypeOrmEconomicActivitiesRepository implements EconomicActivitiesRepository {
   constructor(
     @InjectRepository(EconomicActivityEntity)
     private readonly repo: Repository<EconomicActivityEntity>,

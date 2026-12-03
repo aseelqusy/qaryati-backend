@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -37,9 +36,7 @@ export class EconomyMapper {
     };
   }
 
-  toFacilityResponse(
-    entity: FacilityEntity,
-  ): FacilityResponseDto {
+  toFacilityResponse(entity: FacilityEntity): FacilityResponseDto {
     return {
       id: entity.id,
       villageId: entity.villageId,
@@ -56,7 +53,6 @@ export class EconomyMapper {
       self: `${this.getBaseUrl()}/api/v1/villages/${villageId}`,
     };
   }
-
   toPaginated<TEntity, TDto>(
     result: {
       items: TEntity[];

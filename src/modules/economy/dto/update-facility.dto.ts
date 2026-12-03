@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateFacilityDto } from './create-facility.dto';
+import { PartialType } from '@nestjs/swagger';
 
+import { CreateFacilityDto } from './create-facility.dto';
 export class UpdateFacilityDto extends PartialType(CreateFacilityDto) {}

@@ -13,7 +13,9 @@ export interface EconomicActivitiesRepository {
 
   findById(id: string): Promise<EconomicActivityEntity | null>;
 
-  create(data: Partial<EconomicActivityEntity>): Promise<EconomicActivityEntity>;
+  create(
+    data: Partial<EconomicActivityEntity>,
+  ): Promise<EconomicActivityEntity>;
 
   update(
     id: string,
