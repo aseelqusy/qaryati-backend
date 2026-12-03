@@ -10,7 +10,6 @@ import type { GeoResult } from '../models/geo-result.model';
 
 import { RedisCacheService } from '../../../common/cache/redis-cache.service';
 import { VillagesService } from '../../villages/villages.service';
-import { AxiosError } from 'axios';
 describe('GeocodingService', () => {
   let service: GeocodingService;
 

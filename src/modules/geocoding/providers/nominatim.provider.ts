@@ -43,14 +43,19 @@ export class NominatimProvider implements GeocodingProvider {
     axiosRetry(this.http, {
       retries: 2,
 
-      retryCondition: (error) => {
-        const status = error.response?.status;
+     retryCondition: (error) => {
+  const status = error.response?.status;
 
-        return (
-          axiosRetry.isNetworkOrIdempotentRequestError(error) ||
-          status === 429
-        );
-      },
+  const isTimeout =
+    error.code === 'ECONNABORTED' ||
+    error.code === 'ETIMEDOUT';
+
+  return (
+    isTimeout ||
+    axiosRetry.isNetworkOrIdempotentRequestError(error) ||
+    status === 429
+  );
+},
 
       retryDelay: (retryCount, error) => {
         const exponentialDelay = 1000 * 2 ** (retryCount - 1);
@@ -113,7 +118,7 @@ export class NominatimProvider implements GeocodingProvider {
 
     });
   }
-
+  
   private async withRateLimit<T>(
     operation: () => Promise<T>,
   ): Promise<T> {
