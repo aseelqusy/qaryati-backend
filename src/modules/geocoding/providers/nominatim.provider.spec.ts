@@ -1,4 +1,3 @@
-
 import { NominatimProvider } from './nominatim.provider';
 import type { AxiosInstance } from 'axios';
 
@@ -61,6 +60,7 @@ describe('NominatimProvider', () => {
       },
     );
   });
+  
 
   it('geocode() returns null when no location is found', async () => {
     getSpy.mockResolvedValue({
@@ -94,7 +94,7 @@ describe('NominatimProvider', () => {
       }),
     );
   });
-
+  
   it('geocode() uses class when category is missing', async () => {
     getSpy.mockResolvedValue({
       data: [
@@ -176,4 +176,131 @@ describe('NominatimProvider', () => {
       }),
     );
   });
+  
+  it('retries the request after a network error', async () => {
+    getSpy.mockRestore();
+
+    const adapter = jest.fn()
+      .mockImplementationOnce(async (config: any) => {
+        throw Object.assign(
+    new Error('Network Error'),
+    {
+        isAxiosError: true,
+        code: 'ERR_NETWORK',
+        config,
+    },
+    );
+      })
+      .mockImplementationOnce(async (config: any) => ({
+        data: [
+          {
+            lat: '32.21152',
+            lon: '35.17176',
+            display_name: 'Jit, Palestine',
+            type: 'village',
+            category: 'place',
+          },
+        ],
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }));
+
+    http.defaults.adapter = adapter;
+
+    const result = await provider.geocode('Jit');
+
+    expect(adapter).toHaveBeenCalledTimes(2);
+    expect(result?.latitude).toBe(32.21152);
+  });
+
+  it('retries when Nominatim returns HTTP 429', async () => {
+    getSpy.mockRestore();
+
+    const adapter = jest.fn()
+      .mockImplementationOnce(async (config: any) => {
+       throw Object.assign(
+  new Error('Too Many Requests'),
+  {
+    isAxiosError: true,
+    code: 'ERR_BAD_REQUEST',
+    config,
+    response: {
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: {
+        'retry-after': '0',
+      },
+      config,
+      data: {},
+    },
+  },
+);
+      })
+      .mockImplementationOnce(async (config: any) => ({
+        data: [
+          {
+            lat: '32.21152',
+            lon: '35.17176',
+            display_name: 'Jit, Palestine',
+            type: 'village',
+            category: 'place',
+          },
+        ],
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }));
+
+    http.defaults.adapter = adapter;
+
+    const result = await provider.geocode('Jit');
+
+    expect(adapter).toHaveBeenCalledTimes(2);
+    expect(result?.longitude).toBe(35.17176);
+  });
+
+  it('enforces at least one second between consecutive requests', async () => {
+    getSpy.mockRestore();
+
+    const requestTimes: number[] = [];
+
+    const adapter = jest.fn().mockImplementation(
+      async (config: any) => {
+        requestTimes.push(Date.now());
+
+        return {
+          data: [
+            {
+              lat: '32.21152',
+              lon: '35.17176',
+              display_name: 'Jit, Palestine',
+              type: 'village',
+              category: 'place',
+            },
+          ],
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        };
+      },
+    );
+
+    http.defaults.adapter = adapter;
+
+    await Promise.all([
+      provider.geocode('Jit'),
+      provider.geocode('Abu Dis'),
+    ]);
+
+    expect(adapter).toHaveBeenCalledTimes(2);
+
+    const interval = requestTimes[1] - requestTimes[0];
+
+    expect(interval).toBeGreaterThanOrEqual(950);
+  });
+
 });
