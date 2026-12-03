@@ -62,7 +62,7 @@ services:
       CACHE_ENABLED: "true"
 
       JWT_SECRET: ${JWT_SECRET}
-
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT}
     ports:
       - '${PORT:-3000}:${PORT:-3000}'
 
