@@ -28,7 +28,8 @@
     "seed:bulk": "ts-node -r tsconfig-paths/register src/database/seeds/villages-bulk.seed.ts",
     "seed:users": "ts-node -r tsconfig-paths/register src/database/seeds/users.seed.ts",
     "seed:economy": "ts-node -r tsconfig-paths/register src/database/seeds/economy-facilities.seed.ts",
-    "seed:all": "npm run seed && npm run seed:economy"
+    "seed:all": "npm run seed && npm run seed:economy",
+    "seed:users:bulk": "ts-node -r tsconfig-paths/register src/database/seeds/users-bulk.seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
