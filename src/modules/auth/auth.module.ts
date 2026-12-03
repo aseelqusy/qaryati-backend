@@ -132,11 +132,12 @@ import type { RefreshTokenRepositoryPort } from './domain/ports/refresh-token-re
   ],
 
   exports: [
-    LoginUseCase,
-    RefreshTokenService,
-    RefreshUseCase,
-    JwtAuthGuard,
-    RolesGuard,
-  ],
+  LoginUseCase,
+  RefreshTokenService,
+  RefreshUseCase,
+  JwtAuthGuard,
+  RolesGuard,
+  PASSWORD_HASHER,
+],
 })
 export class AuthModule {}

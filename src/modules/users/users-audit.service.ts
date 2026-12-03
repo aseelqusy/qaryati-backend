@@ -1,14 +1,18 @@
-
 import {
+  ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 
 import { DataSource } from 'typeorm';
 
+import { PASSWORD_HASHER } from '../auth/auth.tokens';
+import type { PasswordHasherPort } from '../auth/domain/ports/password-hasher.port';
+
 import { DatabaseAuditService } from '../audit/services/database-audit.service';
 import { UserEntity } from './entities/user.entity';
+import { validatePassword } from '../security/password-policy';
 
 export interface AuditContext {
   actorId: string;
@@ -24,16 +28,23 @@ export interface AuditedUserResponse {
   updatedAt: Date;
 }
 
+export interface CreateUserInput {
+  email: string;
+  password: string;
+  role: UserEntity['role'];
+}
+
 @Injectable()
 export class UsersAuditService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly auditService: DatabaseAuditService,
+
+    @Inject(PASSWORD_HASHER)
+    private readonly passwordHasher: PasswordHasherPort,
   ) {}
 
-  private toResponse(
-    user: UserEntity,
-  ): AuditedUserResponse {
+  private toResponse(user: UserEntity): AuditedUserResponse {
     return {
       id: user.id,
       email: user.email,
@@ -42,6 +53,75 @@ export class UsersAuditService {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
+  }
+
+  async createUser(
+    input: CreateUserInput,
+    context: AuditContext,
+  ): Promise<AuditedUserResponse> {
+
+    // Validate password policy before hashing.
+    validatePassword(input.password);
+
+    const passwordHash = await this.passwordHasher.hash(
+      input.password,
+    );
+
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(UserEntity);
+
+      const existingUser = await repository.findOne({
+        where: { email: input.email },
+      });
+
+      if (existingUser) {
+        throw new ConflictException('Email already in use');
+      }
+
+      const user = repository.create({
+        email: input.email,
+        passwordHash,
+        role: input.role,
+        isActive: true,
+        createdBy: context.actorId,
+      });
+
+      let savedUser: UserEntity;
+
+      try {
+        savedUser = await repository.save(user);
+      } catch (error: unknown) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === '23505'
+        ) {
+          throw new ConflictException('Email already in use');
+        }
+
+        throw error;
+      }
+
+      await this.auditService.recordInTransaction(
+        {
+          userId: context.actorId,
+          action: 'CREATE_USER',
+          entity: 'users',
+          entityId: savedUser.id,
+          before: null,
+          after: {
+            email: savedUser.email,
+            role: savedUser.role,
+            isActive: savedUser.isActive,
+          },
+          requestId: context.requestId,
+        },
+        manager,
+      );
+
+      return this.toResponse(savedUser);
+    });
   }
 
   async updateEmail(

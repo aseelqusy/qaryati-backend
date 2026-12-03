@@ -1,3 +1,4 @@
+
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -11,6 +12,8 @@ import { SourcesModule } from './modules/sources/sources.module';
 import { PopulationModule } from './modules/population/population.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { LoggingModule } from './modules/logging/logging.module';
+import { RateLimitingModule } from './modules/rate-limiting/rate-limiting.module';
 import { EconomyModule } from './modules/economy/economy.module';
 import { HistoryModule } from './modules/history/history.module';
 import { HeritageModule } from './modules/heritage/heritage.module';
@@ -53,6 +56,8 @@ CacheModule,
     PopulationModule,
     AuthModule,
     UsersModule,
+    LoggingModule,
+    RateLimitingModule,
     EconomyModule,
     HistoryModule,
     HeritageModule,
