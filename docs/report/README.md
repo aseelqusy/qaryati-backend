@@ -7,7 +7,7 @@ index the team merges into during the week 6 session.
 
 | Section                               | Owner        | File                                       | Status      |
 | ------------------------------------- | ------------ | ------------------------------------------ | ----------- |
-| Authentication, users and audit       | Member 1     | `security.md`                              | pending     |
+| **Authentication, users and audit** | **Member 1** | [security.md](security.md) | **written** |
 | **Villages, names, relations and search** | **Member 2** | [villages.md](villages.md)                 | **written** |
 | Population records and sources        | Member 3     | `population.md`                            | pending     |
 | **History and Heritage**              | **Member 4** | [history-heritage.md](history-heritage.md) | **written** |
@@ -21,7 +21,7 @@ index the team merges into during the week 6 session.
 | ERD collection                                                      | Each member             | partially written (`docs/erd/`)                                                                                                    |
 | API conventions and error format                                    | Team                    | pending                                                                                                                            |
 | Performance report (baseline, bottleneck, optimisation, re-measure) | Members 2, 3 and 5 lead | pending                                                                                                                            |
-| Security decisions                                                  | Member 1                | pending                                                                                                                            |
+| Security decisions | Member 1 | **Written — [Security Report](security.md)** |
 | ADR index                                                           | Each member             | 6 ADRs, 2 written for this delivery (`adr-001`, `adr-002`)                                                                         |
 | Running instructions                                                | Member 5                | pending                                                                                                                            |
 | Apidog project link                                                 | Member 4                | OpenAPI imported into [Qaryati API](https://app.apidog.com/project/1423043). History & Heritage endpoints verified in the project. |
