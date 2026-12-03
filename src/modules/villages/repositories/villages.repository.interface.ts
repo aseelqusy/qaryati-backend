@@ -65,4 +65,10 @@ export interface IVillagesRepository {
     normalizedQuery: string,
     limit: number,
   ): Promise<RawVillageSearchRow[]>;
+  saveLocationIfEmpty(
+  id: string,
+  expectedVersion: number,
+  location: Point,
+  manager?: EntityManager,
+): Promise<VillageEntity | null>;
 }

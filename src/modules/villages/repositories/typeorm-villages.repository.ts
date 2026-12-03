@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { GovernorateEntity } from '../entities/governorate.entity';
 import { MunicipalityEntity } from '../entities/municipality.entity';
 import { VillageEntity } from '../entities/village.entity';
+import type { Point } from 'geojson';
 import {
   FindVillagesFilter,
   IVillagesRepository,
@@ -27,6 +28,42 @@ export class TypeOrmVillagesRepository implements IVillagesRepository {
     const count = await this.governorateRepo.count({ where: { id } });
     return count > 0;
   }
+
+async saveLocationIfEmpty(
+  id: string,
+  expectedVersion: number,
+  location: Point,
+  manager?: EntityManager,
+): Promise<VillageEntity | null> {
+  const repo = manager
+    ? manager.getRepository(VillageEntity)
+    : this.villageRepo;
+
+  const result = await repo
+    .createQueryBuilder()
+    .update(VillageEntity)
+    .set({
+      location,
+      version: expectedVersion + 1,
+    })
+    .where(
+      `id = :id
+       AND version = :expectedVersion
+       AND location IS NULL
+       AND deleted_at IS NULL`,
+      {
+        id,
+        expectedVersion,
+      },
+    )
+    .execute();
+
+  if (!result.affected) {
+    return null;
+  }
+
+  return repo.findOne({ where: { id } });
+}
 
   async municipalityExists(id: string): Promise<boolean> {
     const count = await this.municipalityRepo.count({ where: { id } });

@@ -17,7 +17,7 @@ import { RateLimitingModule } from './modules/rate-limiting/rate-limiting.module
 import { EconomyModule } from './modules/economy/economy.module';
 import { HistoryModule } from './modules/history/history.module';
 import { HeritageModule } from './modules/heritage/heritage.module';
-
+import { GeocodingModule } from './modules/geocoding/geocoding.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -61,6 +61,7 @@ CacheModule,
     EconomyModule,
     HistoryModule,
     HeritageModule,
+    GeocodingModule,
   ],
 
   controllers: [AppController],

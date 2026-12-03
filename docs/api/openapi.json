@@ -3395,6 +3395,222 @@
         ]
       }
     },
+    "/api/v1/villages/{villageId}/economic-activities": {
+      "get": {
+        "operationId": "EconomicActivitiesController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      },
+      "post": {
+        "operationId": "EconomicActivitiesController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEconomicActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      }
+    },
+    "/api/v1/economic-activities/{id}": {
+      "patch": {
+        "operationId": "EconomicActivitiesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEconomicActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      },
+      "delete": {
+        "operationId": "EconomicActivitiesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "EconomicActivities"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/facilities": {
+      "get": {
+        "operationId": "FacilitiesController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      },
+      "post": {
+        "operationId": "FacilitiesController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      }
+    },
+    "/api/v1/facilities/{id}": {
+      "patch": {
+        "operationId": "FacilitiesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      },
+      "delete": {
+        "operationId": "FacilitiesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Facilities"
+        ]
+      }
+    },
     "/api/v1/villages/{villageId}/history/overview": {
       "get": {
         "operationId": "HistoryController_getOverview",
@@ -4316,6 +4532,79 @@
           "heritage-items"
         ]
       }
+    },
+    "/api/v1/geocoding/search": {
+      "get": {
+        "description": "Returns geographic coordinates for a village or location using an external geocoding provider.",
+        "operationId": "GeocodingController_search",
+        "parameters": [
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "description": "Name of the village or location to search for",
+            "schema": {
+              "maxLength": 150,
+              "example": "Abu Dis, Palestine",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Location found successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodingResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No matching location was found"
+          },
+          "503": {
+            "description": "External geocoding service is unavailable"
+          }
+        },
+        "summary": "Search for a location using its name",
+        "tags": [
+          "Geocoding"
+        ]
+      }
+    },
+    "/api/v1/geocoding/villages/{villageId}": {
+      "post": {
+        "description": "Fetches coordinates from Nominatim and saves them only if the village location is empty.",
+        "operationId": "GeocodingController_geocodeVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Village location retrieved or saved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodingResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Geocode and save a village location",
+        "tags": [
+          "Geocoding"
+        ]
+      }
     }
   },
   "info": {
@@ -4459,6 +4748,54 @@
           "coordinates"
         ]
       },
+      "VillageLinksDto": {
+        "type": "object",
+        "properties": {
+          "self": {
+            "type": "string",
+            "example": "/api/v1/villages/uuid"
+          },
+          "economicActivities": {
+            "type": "string"
+          },
+          "facilities": {
+            "type": "string"
+          },
+          "historyOverview": {
+            "type": "string"
+          },
+          "historicalEvents": {
+            "type": "string"
+          },
+          "landmarks": {
+            "type": "string"
+          },
+          "heritageItems": {
+            "type": "string"
+          },
+          "populationRecords": {
+            "type": "string"
+          },
+          "populationGrowth": {
+            "type": "string"
+          },
+          "relations": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "self",
+          "economicActivities",
+          "facilities",
+          "historyOverview",
+          "historicalEvents",
+          "landmarks",
+          "heritageItems",
+          "populationRecords",
+          "populationGrowth",
+          "relations"
+        ]
+      },
       "VillageResponseDto": {
         "type": "object",
         "properties": {
@@ -4522,6 +4859,9 @@
           "updatedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "links": {
+            "$ref": "#/components/schemas/VillageLinksDto"
           }
         },
         "required": [
@@ -4531,7 +4871,8 @@
           "normalizedName",
           "version",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "links"
         ]
       },
       "PaginationMetaDto": {
@@ -5582,6 +5923,173 @@
           "updatedAt"
         ]
       },
+      "CreateSourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "\\S"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2026,
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "sourceType": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "\\S"
+          },
+          "reliability": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "title",
+          "sourceType",
+          "reliability"
+        ]
+      },
+      "UpdateSourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "\\S"
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 255,
+            "nullable": true
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2026,
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "sourceType": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "\\S"
+          },
+          "reliability": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        }
+      },
+      "CreatePopulationDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "referenceYear": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 2026
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value",
+          "referenceYear",
+          "sourceId"
+        ]
+      },
+      "UpdatePopulationDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "referenceYear": {
+            "type": "integer",
+            "minimum": 1800,
+            "maximum": 2026
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "ExpectedVersionDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Version the client read; a stale value returns 409"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "RejectPopulationDto": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason"
+        ]
+      },
       "UpdateUserDto": {
         "type": "object",
         "properties": {
@@ -5628,6 +6136,22 @@
         "required": [
           "isActive"
         ]
+      },
+      "CreateEconomicActivityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateEconomicActivityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateFacilityDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateFacilityDto": {
+        "type": "object",
+        "properties": {}
       },
       "CreateEconomicActivityDto": {
         "type": "object",
@@ -6186,6 +6710,50 @@
         },
         "required": [
           "expectedVersion"
+        ]
+      },
+      "GeocodingResponseDto": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "example": "Abu Dis, Palestine"
+          },
+          "latitude": {
+            "type": "number",
+            "example": 31.7642353
+          },
+          "longitude": {
+            "type": "number",
+            "example": 35.2584499
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Abu Dis, Jerusalem Governorate, Palestine"
+          },
+          "type": {
+            "type": "object",
+            "example": "town",
+            "nullable": true
+          },
+          "category": {
+            "type": "object",
+            "example": "place",
+            "nullable": true
+          },
+          "attribution": {
+            "type": "string",
+            "example": "© OpenStreetMap contributors"
+          }
+        },
+        "required": [
+          "query",
+          "latitude",
+          "longitude",
+          "displayName",
+          "type",
+          "category",
+          "attribution"
         ]
       }
     }
