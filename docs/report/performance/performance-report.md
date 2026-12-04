@@ -61,17 +61,8 @@ Endpoint P95: Economic Activities 61.60 ms, Facilities 37.41 ms.
 ## 5. Optimization Applied
 **TODO (team):**
 
-## 6. Findings During Testing
 
-The first runs showed a 95.45% (Villages) and 84.30% (Economy) error rate
-because the default limit of 100 requests/min returned HTTP 429. This led to the
-`K6_TEST_MODE` configuration. Those runs are kept in
-`screenshots/initial-run/` and are not used for comparison.
-
-k6 reports negative `min` values on Windows/Docker because of clock skew;
-averages and percentiles are unaffected.
-
-## 7. Remaining Work
+## 6. Remaining Work
 **TODO (team):**
 - [ ] Write-oriented scenario (login in `setup()`, then create/update with the same token)
 - [ ] Bottleneck evidence (section 4 TODO)
