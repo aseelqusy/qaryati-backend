@@ -63,6 +63,7 @@ services:
 
       JWT_SECRET: ${JWT_SECRET}
       NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT}
+      CORS_ORIGINS: '${CORS_ORIGINS:-}'
     ports:
       - '${PORT:-3000}:${PORT:-3000}'
 
