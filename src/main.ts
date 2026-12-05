@@ -4,11 +4,13 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { getCorsConfig } from './modules/security/cors.config';
+import { ProblemDetailsFilter } from './common/filters/problem-details.filter';
 import helmet from 'helmet';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.use(helmet());
+  app.useGlobalFilters(new ProblemDetailsFilter());
 
   // Global DTO validation
   app.useGlobalPipes(
@@ -38,7 +40,7 @@ async function bootstrap() {
     SwaggerModule.createDocument(app, swaggerConfig),
   );
 
-  await app.listen(3000);
+  await app.listen(Number(process.env.PORT) || 3000);
 }
 
 void bootstrap();
