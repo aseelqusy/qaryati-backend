@@ -3,11 +3,13 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { AuditService } from '../../common/audit/audit-service.port';
 import type { RedisCacheService } from '../../common/cache/redis-cache.service';
 import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import type { VillageEntity } from './entities/village.entity';
+import { VillageMapper } from './mappers/villages.mapper';
 import type {
   IVillagesRepository,
   RawVillageSearchRow,
@@ -103,7 +105,18 @@ describe('VillagesService', () => {
       bumpNamespaceVersion: cacheBumpVersionMock,
     } as unknown as RedisCacheService;
 
-    service = new VillagesService(villagesRepo, dataSource, audit, cache);
+    const configService = {
+      getOrThrow: jest.fn().mockReturnValue('http://localhost:3000'),
+    } as unknown as ConfigService;
+    const villageMapper = new VillageMapper(configService);
+
+    service = new VillagesService(
+      villagesRepo,
+      dataSource,
+      audit,
+      cache,
+      villageMapper,
+    );
   });
 
   describe('findAll', () => {

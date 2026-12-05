@@ -43,7 +43,7 @@ All routes are versioned under `/api/v1`.
 
 ## 3. Data Model & Key Decisions
 
-- **Spatial storage (`geography(Point, 4326)`):** Chosen over separate numeric `latitude`/`longitude` columns so `ST_DWithin` and `ST_Distance` compute accurate distances directly inside PostgreSQL using GiST indexing ([ADR 6](../adr/006-postgis-vs-latitude-longitude.md)). `VillagesService.findNearbyVillages` uses the spherical calculation (`use_spheroid = false`) with a raw projection (`ST_AsGeoJSON(village.location)::json`) to avoid ORM hydration overhead.
+- **Spatial storage (`geography(Point, 4326)`):** Chosen over separate numeric `latitude`/`longitude` columns so `ST_DWithin` and `ST_Distance` compute accurate distances directly inside PostgreSQL using GiST indexing ([ADR 6](../adr/adr-006-postgis-vs-lat-lng.md)). `VillagesService.findNearbyVillages` uses the spherical calculation (`use_spheroid = false`) with a raw projection (`ST_AsGeoJSON(village.location)::json`) to avoid ORM hydration overhead.
 - **Arabic text normalization + `pg_trgm`:** Input queries and stored `normalized_name` values pass through `normalizeArabicText` (stripping diacritics/tatweel and normalizing alef, alef maqsura, and taa marbuta forms) before matching with the `%` trigram operator backed by `idx_villages_normalized_name_trgm`.
 - **RBAC & Transactional Audit Logging:** Every write endpoint is protected by `JwtAuthGuard` and `RolesGuard` (`@Roles('editor', 'admin')`). All service mutations wrap repository writes and `AuditService.record(...)` inside a single `DataSource.transaction` using the transactional `EntityManager` ([ADR 5](../adr/adr-005-audit-transaction.md)), ensuring no write commits without an `audit_logs` entry.
 
