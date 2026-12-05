@@ -1,0 +1,14 @@
+/src/modules/auth/ @member1-handle
+/src/modules/users/ @member1-handle
+/src/modules/audit/ @member1-handle
+/src/modules/security/ @member1-handle
+/src/modules/villages/ @member2-handle
+/src/modules/population/ @member3-handle
+/src/modules/sources/ @member3-handle
+/src/modules/history/ @maysmh
+/src/modules/heritage/ @maysmh
+/src/modules/geocoding/ @member5-handle
+/src/modules/economy/ @member5-handle
+/src/modules/health/ @member5-handle
+/src/modules/logging/ @member5-handle
+/src/modules/rate-limiting/ @member5-handle
