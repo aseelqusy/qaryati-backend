@@ -18,10 +18,12 @@ import { EconomyModule } from './modules/economy/economy.module';
 import { HistoryModule } from './modules/history/history.module';
 import { HeritageModule } from './modules/heritage/heritage.module';
 import { GeocodingModule } from './modules/geocoding/geocoding.module';
+import { validateEnv } from './common/config/env.validation';
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
     }),
 CacheModule,
     
@@ -40,8 +42,7 @@ CacheModule,
           configService.get<string>('DB_USER') ||
           'postgres',
 
-        password:
-          configService.get<string>('DB_PASSWORD') || 'secretpassword',
+        password: configService.getOrThrow<string>('DB_PASSWORD'),
 
         database: configService.get<string>('DB_NAME') || 'qaryati_db',
 
