@@ -37,7 +37,7 @@ export function setup() {
   }
 
   const login = http.post(
-    `${baseUrl}/auth/login`,
+    `${baseUrl}/api/v1/auth/login`,
     JSON.stringify({
       email: 'population-test-editor@example.test',
       password: __ENV.TEST_PASSWORD,

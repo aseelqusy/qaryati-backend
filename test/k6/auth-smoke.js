@@ -38,7 +38,7 @@ export default function () {
 
   // 1. Admin login
   const adminLogin = http.post(
-    `${baseUrl}/auth/login`,
+    `${baseUrl}/api/v1/auth/login`,
     JSON.stringify({
       email: 'admin@example.com',
       password,
@@ -68,7 +68,7 @@ export default function () {
 
   // 2. Viewer login
   const viewerLogin = http.post(
-    `${baseUrl}/auth/login`,
+    `${baseUrl}/api/v1/auth/login`,
     JSON.stringify({
       email: 'viewer@example.com',
       password,
@@ -97,7 +97,7 @@ export default function () {
 
   // 3. Invalid credentials
   const invalidLogin = http.post(
-    `${baseUrl}/auth/login`,
+    `${baseUrl}/api/v1/auth/login`,
     JSON.stringify({
       email: 'admin@example.com',
       password: 'InvalidTestPassword123!',
@@ -115,7 +115,7 @@ export default function () {
   });
 
   // 4. Admin access to users
-  const usersRes = http.get(`${baseUrl}/users`, {
+  const usersRes = http.get(`${baseUrl}/api/v1/users`, {
     headers: authHeaders(adminToken),
     tags: { endpoint: 'users_admin' },
   });
@@ -133,7 +133,7 @@ export default function () {
   });
 
   // 5. Viewer access denied
-  const forbiddenRes = http.get(`${baseUrl}/users`, {
+  const forbiddenRes = http.get(`${baseUrl}/api/v1/users`, {
     headers: authHeaders(viewerToken),
     responseCallback: http.expectedStatuses(403),
     tags: { endpoint: 'users_viewer' },
@@ -145,7 +145,7 @@ export default function () {
   });
 
   // 6. Access without token
-  const unauthorizedRes = http.get(`${baseUrl}/users`, {
+  const unauthorizedRes = http.get(`${baseUrl}/api/v1/users`, {
     responseCallback: http.expectedStatuses(401),
     tags: { endpoint: 'users_unauthorized' },
   });
@@ -156,7 +156,7 @@ export default function () {
   });
 
   // 7. Admin access to audit logs
-  const auditRes = http.get(`${baseUrl}/audit-logs`, {
+  const auditRes = http.get(`${baseUrl}/api/v1/audit-logs`, {
     headers: authHeaders(adminToken),
     tags: { endpoint: 'audit_admin' },
   });
@@ -172,7 +172,7 @@ export default function () {
 
   // 8. Refresh token rotation
   const refreshRes = http.post(
-    `${baseUrl}/auth/refresh`,
+    `${baseUrl}/api/v1/auth/refresh`,
     JSON.stringify({
       refreshToken: adminRefresh,
     }),
@@ -203,7 +203,7 @@ export default function () {
 
   // 9. Logout
   const logoutRes = http.post(
-    `${baseUrl}/auth/logout`,
+    `${baseUrl}/api/v1/auth/logout`,
     JSON.stringify({
       refreshToken: newRefreshToken,
     }),
@@ -219,7 +219,7 @@ export default function () {
 
   // 10. Refresh after logout
   const revokedRes = http.post(
-    `${baseUrl}/auth/refresh`,
+    `${baseUrl}/api/v1/auth/refresh`,
     JSON.stringify({
       refreshToken: newRefreshToken,
     }),
@@ -237,7 +237,7 @@ export default function () {
 
   // 11. Revoke viewer refresh token
   const viewerLogout = http.post(
-    `${baseUrl}/auth/logout`,
+    `${baseUrl}/api/v1/auth/logout`,
     JSON.stringify({
       refreshToken: viewerLogin.json('refreshToken'),
     }),

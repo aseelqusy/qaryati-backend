@@ -58,7 +58,7 @@ import { UserResponseDto } from './dto/user-response.dto';
   status: 429,
   description: 'Too many requests.',
 })
-@Controller('users')
+@Controller('api/v1/users')
 @UsePipes(
   new ValidationPipe({
     whitelist: true,

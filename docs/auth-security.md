@@ -48,7 +48,7 @@ Never commit `.env`, plaintext passwords, JWT secrets or authentication tokens t
 
 ## 3. Authentication
 
-### POST /auth/login
+### POST /api/v1/auth/login
 
 Authenticates an active user using email and password.
 
@@ -80,7 +80,7 @@ Possible errors:
 
 Access tokens expire after 15 minutes.
 
-### POST /auth/refresh
+### POST /api/v1/auth/refresh
 
 Issues a new access token and rotates the refresh token.
 
@@ -109,7 +109,7 @@ Expired, revoked or previously consumed refresh tokens are rejected with HTTP 40
 
 Refresh tokens are stored as hashes in the database.
 
-### POST /auth/logout
+### POST /api/v1/auth/logout
 
 Revokes the supplied refresh token.
 
@@ -161,13 +161,13 @@ All user-management endpoints require the admin role.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| POST | `/users` | Create a user |
-| GET | `/users` | List users |
-| GET | `/users/:id` | Retrieve a user |
-| PATCH | `/users/:id` | Update email |
-| PATCH | `/users/:id/role` | Update role |
-| PATCH | `/users/:id/status` | Activate or deactivate |
-| DELETE | `/users/:id` | Soft-delete a user |
+| POST | `/api/v1/users` | Create a user |
+| GET | `/api/v1/users` | List users |
+| GET | `/api/v1/users/:id` | Retrieve a user |
+| PATCH | `/api/v1/users/:id` | Update email |
+| PATCH | `/api/v1/users/:id/role` | Update role |
+| PATCH | `/api/v1/users/:id/status` | Activate or deactivate |
+| DELETE | `/api/v1/users/:id` | Soft-delete a user |
 
 ### Create User
 
@@ -206,7 +206,7 @@ Plaintext passwords and password hashes are excluded from API responses and user
 ### Update Role
 
 ```http
-PATCH /users/:id/role
+PATCH /api/v1/users/:id/role
 ```
 
 Request:
@@ -220,7 +220,7 @@ Request:
 ### Update Account Status
 
 ```http
-PATCH /users/:id/status
+PATCH /api/v1/users/:id/status
 ```
 
 Request:
@@ -257,7 +257,7 @@ Audit records contain:
 
 Database mutations and their corresponding audit records are executed within the same transaction.
 
-### GET /audit-logs
+### GET /api/v1/audit-logs
 
 Retrieves recent audit records.
 
@@ -516,3 +516,158 @@ Additional production-hardening recommendations are documented in the Security R
 - [Security ERD](erd/security.md)
 - [ADR 5 — Transactional Audit Logging](adr/adr-005-audit-transaction.md)
 - [OpenAPI Specification](api/openapi.json)
+
+## Rate Limiting and Performance Testing
+
+- Default rate limit: 100 requests per minute.
+- Login rate limit: 5 requests per minute.
+- K6_TEST_MODE is disabled by default.
+- Enabling K6_TEST_MODE in development or test environments raises the default rate limit to 25,000 requests per minute.
+- Production always retains the default limit of 100 requests per minute, regardless of K6_TEST_MODE.
+- Login retains its limit of 5 requests per minute even when performance testing mode is enabled.
+
+### Verification Results — December 5, 2026
+
+| Test | Result |
+|---|---|
+| Rate Limiting Unit Tests | 8/8 passed |
+| Login Rate Limit E2E | 1/1 passed |
+| k6 Auth Smoke Checks | 18/18 passed |
+| HTTP Requests | 11 |
+| Failed Requests | 0% |
+| Average Response Time | 27.77 ms |
+| p95 Response Time | 97.69 ms |
+
+The smoke test used one virtual user and one iteration. These results verify functional correctness and basic response times, not maximum system capacity.
+
+
+## Unified Error Format (RFC 9457)
+
+All application modules use a centralized exception filter
+to return consistent HTTP error responses.
+
+Content-Type: `application/problem+json`
+
+### Example Error Response
+
+```json
+{
+  "type": "about:blank",
+  "title": "Unauthorized",
+  "status": 401,
+  "detail": "Invalid credentials",
+  "instance": "/api/v1/auth/login",
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### Error Handling Rules
+
+- Existing HTTP status codes are preserved.
+- Validation errors are returned in an optional `errors` array.
+- Internal server errors return a generic message.
+- Stack traces and sensitive database details are not exposed
+  in internal server error responses.
+- Query parameters are excluded from the instance field.
+- Request IDs support log correlation when available.
+- Swagger and OpenAPI use a shared ProblemDetailsDto schema
+  for documented HTTP error responses.
+
+### Verification Results
+
+| Test | Result |
+|---|---|
+| Problem Details Unit Tests | 10/10 passed |
+| Problem Details E2E Tests | 5/5 passed |
+| Existing Project E2E Tests | 53/53 passed |
+| Build | Passed |
+| OpenAPI Export | Passed |
+| OpenAPI Schema Verification | Passed |
+
+Reference: https://www.rfc-editor.org/rfc/rfc9457.html
+
+
+## Secrets and Configuration Security
+
+### Security Measures
+
+- Database credentials are loaded from environment variables.
+- Hardcoded database passwords have been removed.
+- Docker Compose requires DB_PASSWORD and JWT_SECRET.
+- JWT_SECRET must contain at least 32 bytes.
+- Centralized environment validation runs during application startup.
+- Invalid or missing required configuration prevents startup.
+- Application and database ports are validated.
+- NODE_ENV and K6_TEST_MODE values are validated.
+- Configuration errors do not expose secret values.
+- Environment files are excluded from Git tracking.
+- The .env.example template contains no actual secrets.
+
+### Verification Results
+
+| Check | Result |
+|---|---|
+| Environment Validation Unit Tests | 26/26 passed |
+| Application Build | Passed |
+| OpenAPI Export | Passed |
+| Database Migrations | 18/18 applied |
+| Docker Compose Configuration | Passed |
+| Git Ignore Verification | Passed |
+| Environment File Tracking | Passed |
+
+### Deployment Requirements
+
+- Generate a strong random JWT secret.
+- Configure database credentials through environment variables.
+- Never commit actual environment files.
+- Rotate any previously exposed credentials.
+- Review Git history for previously committed secrets.
+- Disable K6_TEST_MODE in production.
+
+## Final Regression Testing
+
+| Test Category | Passed | Failed | Total |
+|---|---:|---:|---:|
+| Unit & Integration | 427 | 4 | 431 |
+| End-to-End | 58 | 0 | 58 |
+| Total | 485 | 4 | 489 |
+
+Overall success rate: 99.18%
+
+All Auth and Security tests passed.
+
+Known outstanding issue:
+Four existing VillagesService unit tests fail because
+villageMapper is undefined in the test execution.
+
+Affected tests:
+- findAll
+- findById
+- create
+- update
+
+All seven E2E test suites passed.
+Application build completed successfully.
+
+## Docker and CI Verification
+
+- Docker image built successfully using Node.js 24.
+- Production dependencies installed successfully.
+- Environment files excluded from Docker build context.
+- Application started successfully in production mode.
+- Health endpoints returned successful responses.
+- Database connectivity verified.
+- GitHub Actions CI workflow added.
+
+| Verification | Result |
+|---|---|
+| Docker Build | Passed |
+| Container Startup | Passed |
+| Health Live | Passed |
+| Health Ready | Passed |
+| Docker Compose Configuration | Passed |
+| GitHub Actions Execution | Pending push |
+| Full PostgreSQL 16 Compose Deployment | Pending |
+
+Known CI blocker:
+Four existing VillagesService unit tests require correction.

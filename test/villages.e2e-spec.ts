@@ -141,7 +141,7 @@ describe('Villages, Lookups, Names & Relations (e2e)', () => {
     createdUserIds.push(savedUser.id);
 
     const login = await request(app.getHttpServer())
-      .post('/auth/login')
+      .post('/api/v1/auth/login')
       .send({ email, password })
       .expect(200);
 

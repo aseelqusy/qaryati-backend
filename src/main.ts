@@ -25,9 +25,10 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Qaryati API')
     .setDescription(
-      'Qaryati - Palestinian Villages Knowledge Platform. ' +
-        'History and Heritage endpoints live under /api/v1.',
-    )
+  'Qaryati - Palestinian Villages Knowledge Platform. ' +
+    'All business API endpoints are versioned under /api/v1. ' +
+    'Health and infrastructure endpoints remain unversioned.',
+)
     .setVersion('1.0')
     .addBearerAuth()
     .build();

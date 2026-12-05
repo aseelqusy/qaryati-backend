@@ -1,4 +1,4 @@
-﻿
+
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -44,7 +44,7 @@ describe('Authentication and RBAC (e2e)', () => {
     createdUserIds.push(savedUser.id);
 
     const login = await request(app.getHttpServer())
-      .post('/auth/login')
+      .post('/api/v1/auth/login')
       .send({ email, password })
       .expect(200);
 
@@ -123,7 +123,7 @@ describe('Authentication and RBAC (e2e)', () => {
   // Editor authorization test
   it('should reject Editor access to user management', async () => {
     await request(app.getHttpServer())
-      .get('/users')
+      .get('/api/v1/users')
       .set('Authorization', `Bearer ${editorToken}`)
       .expect(403);
   });
@@ -131,7 +131,7 @@ describe('Authentication and RBAC (e2e)', () => {
   // Verifier authorization test
   it('should reject Verifier access to user management', async () => {
     await request(app.getHttpServer())
-      .get('/users')
+      .get('/api/v1/users')
       .set('Authorization', `Bearer ${verifierToken}`)
       .expect(403);
   });
@@ -139,7 +139,7 @@ describe('Authentication and RBAC (e2e)', () => {
   // Inactive account test
   it('should reject an inactive user even with a previously issued token', async () => {
     await request(app.getHttpServer())
-      .get('/users')
+      .get('/api/v1/users')
       .set('Authorization', `Bearer ${inactiveToken}`)
       .expect(401);
   });
@@ -147,7 +147,7 @@ describe('Authentication and RBAC (e2e)', () => {
   // Invalid JWT test
   it('should reject an invalid JWT token', async () => {
     await request(app.getHttpServer())
-      .get('/users')
+      .get('/api/v1/users')
       .set('Authorization', 'Bearer invalid.token.value')
       .expect(401);
   });
@@ -155,7 +155,7 @@ describe('Authentication and RBAC (e2e)', () => {
   // Role change test
   it('should use the updated database role instead of the old JWT role', async () => {
     await request(app.getHttpServer())
-      .get('/users')
+      .get('/api/v1/users')
       .set('Authorization', `Bearer ${demotedAdminToken}`)
       .expect(403);
   });
@@ -163,7 +163,7 @@ describe('Authentication and RBAC (e2e)', () => {
   // Expired JWT test
   it('should reject an expired JWT token', async () => {
     await request(app.getHttpServer())
-      .get('/users')
+      .get('/api/v1/users')
       .set('Authorization', `Bearer ${expiredToken}`)
       .expect(401);
   });

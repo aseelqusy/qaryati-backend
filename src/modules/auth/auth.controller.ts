@@ -31,7 +31,7 @@ import { AuthResponseDto } from './dto/auth-response.dto';
 import { Throttle, minutes } from '@nestjs/throttler';
 
 @ApiTags('Auth')
-@Controller('auth')
+@Controller('api/v1/auth')
 @UsePipes(
   new ValidationPipe({
     whitelist: true,
