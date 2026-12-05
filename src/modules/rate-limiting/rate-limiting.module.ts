@@ -11,17 +11,22 @@ import {
   imports: [
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        throttlers: [
-          {
-            ttl: minutes(1),
-            limit:
-              config.get('K6_TEST_MODE') === 'true'
-                ? 25000
-                : 100,
-          },
-        ],
-      }),
+      useFactory: (config: ConfigService) => {
+        const nodeEnv = config.get<string>('NODE_ENV');
+
+        const k6TestMode =
+          config.get<string>('K6_TEST_MODE') === 'true' &&
+          (nodeEnv === 'development' || nodeEnv === 'test');
+
+        return {
+          throttlers: [
+            {
+              ttl: minutes(1),
+              limit: k6TestMode ? 25000 : 100,
+            },
+          ],
+        };
+      },
     }),
   ],
   providers: [

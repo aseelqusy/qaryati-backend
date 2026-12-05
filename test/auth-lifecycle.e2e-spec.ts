@@ -76,7 +76,7 @@ describe('Auth Lifecycle (e2e)', () => {
 
     // 1. Login
     const loginResponse = await request(app.getHttpServer())
-      .post('/auth/login')
+      .post('/api/v1/auth/login')
       .send({
         email: user.email,
         password,
@@ -96,7 +96,7 @@ describe('Auth Lifecycle (e2e)', () => {
 
     // 2. Refresh
     const refreshResponse = await request(app.getHttpServer())
-      .post('/auth/refresh')
+      .post('/api/v1/auth/refresh')
       .send({
         refreshToken: oldRefreshToken,
       })
@@ -114,7 +114,7 @@ describe('Auth Lifecycle (e2e)', () => {
 
     // 3. Old refresh token must not work again
     await request(app.getHttpServer())
-      .post('/auth/refresh')
+      .post('/api/v1/auth/refresh')
       .send({
         refreshToken: oldRefreshToken,
       })
@@ -122,7 +122,7 @@ describe('Auth Lifecycle (e2e)', () => {
 
     // 4. Logout revokes the new refresh token
     await request(app.getHttpServer())
-      .post('/auth/logout')
+      .post('/api/v1/auth/logout')
       .send({
         refreshToken: newRefreshToken,
       })
@@ -130,7 +130,7 @@ describe('Auth Lifecycle (e2e)', () => {
 
     // 5. Revoked refresh token must not work
     await request(app.getHttpServer())
-      .post('/auth/refresh')
+      .post('/api/v1/auth/refresh')
       .send({
         refreshToken: newRefreshToken,
       })

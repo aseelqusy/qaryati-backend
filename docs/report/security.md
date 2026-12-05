@@ -22,17 +22,17 @@ Related architecture: [ADR 2](../adr/adr-002-modular-monolith.md).
 
 | Method | Path | Access | Notes |
 | --- | --- | --- | --- |
-| POST | `/auth/login` | Public | Authenticates active users and returns access and refresh tokens |
-| POST | `/auth/refresh` | Valid refresh token | Issues a new access token and rotates the refresh token |
-| POST | `/auth/logout` | Valid refresh token | Revokes the supplied refresh token |
-| POST | `/users` | admin | Creates a user and records an audit entry |
-| GET | `/users` | admin | Lists users without exposing password hashes |
-| GET | `/users/{id}` | admin | Retrieves a user by UUID |
-| PATCH | `/users/{id}` | admin | Updates the user's email |
-| PATCH | `/users/{id}/role` | admin | Changes the user's role |
-| PATCH | `/users/{id}/status` | admin | Activates or deactivates a user |
-| DELETE | `/users/{id}` | admin | Soft deletes a user |
-| GET | `/audit-logs` | admin, verifier | Retrieves recent audit records |
+| POST | `/api/v1/auth/login` | Public | Authenticates active users and returns access and refresh tokens |
+| POST | `/api/v1/auth/refresh` | Valid refresh token | Issues a new access token and rotates the refresh token |
+| POST | `/api/v1/auth/logout` | Valid refresh token | Revokes the supplied refresh token |
+| POST | `/api/v1/users` | admin | Creates a user and records an audit entry |
+| GET | `/api/v1/users` | admin | Lists users without exposing password hashes |
+| GET | `/api/v1/users/{id}` | admin | Retrieves a user by UUID |
+| PATCH | `/api/v1/users/{id}` | admin | Updates the user's email |
+| PATCH | `/api/v1/users/{id}/role` | admin | Changes the user's role |
+| PATCH | `/api/v1/users/{id}/status` | admin | Activates or deactivates a user |
+| DELETE | `/api/v1/users/{id}` | admin | Soft deletes a user |
+| GET | `/api/v1/audit-logs` | admin, verifier | Retrieves recent audit records |
 
 Public self-registration is not provided. User accounts are created by authorized administrators.
 

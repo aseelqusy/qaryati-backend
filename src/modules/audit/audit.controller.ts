@@ -22,7 +22,7 @@ import { AuditLogResponseDto } from './dto/audit-log-response.dto';
 
 @ApiTags('Audit')
 @ApiBearerAuth()
-@Controller('audit-logs')
+@Controller('api/v1/audit-logs')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('verifier', 'admin')
 export class AuditController {

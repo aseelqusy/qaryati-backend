@@ -10,7 +10,7 @@ services:
       - pg_stat_statements.track=all
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required}"
       POSTGRES_DB: qaryati_db
     ports:
       - '5432:5432'
@@ -34,7 +34,6 @@ services:
       timeout: 5s
       retries: 5
 
-  
   app:
     build:
       context: .
@@ -43,8 +42,8 @@ services:
     restart: unless-stopped
 
     environment:
-      K6_TEST_MODE: "true"
-      NODE_ENV: production
+      K6_TEST_MODE: "${K6_TEST_MODE:-false}"
+      NODE_ENV: "${NODE_ENV:-production}"
 
       # App configuration
       PORT: ${PORT:-3000}
@@ -54,7 +53,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USERNAME: postgres
-      DB_PASSWORD: secretpassword
+      DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required}"
       DB_NAME: qaryati_db
 
       # Redis
@@ -62,9 +61,15 @@ services:
       REDIS_PORT: 6379
       CACHE_ENABLED: "true"
 
-      JWT_SECRET: ${JWT_SECRET}
+      # Authentication
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET is required}"
+
+      # Geocoding
       NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT}
+
+      # CORS
       CORS_ORIGINS: '${CORS_ORIGINS:-}'
+
     ports:
       - '${PORT:-3000}:${PORT:-3000}'
 
@@ -90,7 +95,6 @@ services:
       retries: 5
       start_period: 30s
 
-
   seed:
     build:
       context: .
@@ -98,14 +102,18 @@ services:
       target: builder
     environment:
       NODE_ENV: development
+
+      # Database
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USERNAME: postgres
-      DB_PASSWORD: secretpassword
+      DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required}"
       DB_NAME: qaryati_db
+
+      # Redis
       REDIS_HOST: redis
-      REDIS_PORT: 6379
       CACHE_ENABLED: "true"
+
     depends_on:
       postgres:
         condition: service_healthy

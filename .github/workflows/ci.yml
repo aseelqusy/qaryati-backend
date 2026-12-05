@@ -1,0 +1,108 @@
+name: Qaryati Backend CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feat/**'
+
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: qaryati_test_db
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qaryati_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:alpine
+
+        ports:
+          - 6379:6379
+
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      API_BASE_URL: http://localhost:3000
+
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: ci_test_password
+      DB_NAME: qaryati_test_db
+
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      CACHE_ENABLED: "true"
+
+      K6_TEST_MODE: "false"
+
+      CORS_ORIGINS: http://localhost:3001,http://localhost:5173
+      NOMINATIM_USER_AGENT: Qaryati-CI/1.0
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Generate temporary JWT secret
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "JWT_SECRET=$SECRET" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run database migrations
+        run: npm run migration:run
+
+      - name: Run unit and integration tests
+        run: npm test -- --runInBand
+
+      - name: Run E2E tests
+        if: ${{ !cancelled() && (success() || failure()) }}
+        run: npm run test:e2e -- --runInBand
+
+      - name: Export OpenAPI documentation
+        run: npm run openapi:export
+
+      - name: Build Docker image
+        run: docker build -t qaryati-backend:ci .

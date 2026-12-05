@@ -1,4 +1,4 @@
-﻿import { INestApplication } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -97,7 +97,7 @@ describe('UsersController (e2e)', () => {
     );
 
     const adminLogin = await request(app.getHttpServer())
-      .post('/auth/login')
+      .post('/api/v1/auth/login')
       .send({
         email: admin.email,
         password,
@@ -107,7 +107,7 @@ describe('UsersController (e2e)', () => {
     adminToken = adminLogin.body.accessToken;
 
     const viewerLogin = await request(app.getHttpServer())
-      .post('/auth/login')
+      .post('/api/v1/auth/login')
       .send({
         email: viewer.email,
         password,
@@ -128,16 +128,16 @@ describe('UsersController (e2e)', () => {
   });
 
   // --------------------------------------------------
-  // POST /users - Admin user creation
+  // POST /api/v1/users - Admin user creation
   // --------------------------------------------------
 
-  describe('POST /users', () => {
+  describe('POST /api/v1/users', () => {
     it('should allow admin to create a user and record audit', async () => {
       const email = `created-${randomUUID()}@test.local`;
       const requestId = randomUUID();
 
       const response = await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .set('x-request-id', requestId)
         .send({
@@ -214,7 +214,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject viewer user creation', async () => {
       await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${viewerToken}`)
         .send({
           email: `blocked-${randomUUID()}@test.local`,
@@ -232,7 +232,7 @@ describe('UsersController (e2e)', () => {
       const email = `short-password-${randomUUID()}@test.local`;
 
       await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           email,
@@ -252,7 +252,7 @@ describe('UsersController (e2e)', () => {
       const email = `long-password-${randomUUID()}@test.local`;
 
       await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           email,
@@ -273,7 +273,7 @@ describe('UsersController (e2e)', () => {
       const requestId = randomUUID();
 
       const response = await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .set('x-request-id', requestId)
         .send({
@@ -283,7 +283,7 @@ describe('UsersController (e2e)', () => {
         })
         .expect(400);
 
-      expect(response.body.message).toBe(
+      expect(response.body.detail).toBe(
         'Common passwords are not allowed',
       );
 
@@ -309,7 +309,7 @@ describe('UsersController (e2e)', () => {
       const email = `uppercase-password-${randomUUID()}@test.local`;
 
       const response = await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           email,
@@ -318,7 +318,7 @@ describe('UsersController (e2e)', () => {
         })
         .expect(400);
 
-      expect(response.body.message).toBe(
+      expect(response.body.detail).toBe(
         'Common passwords are not allowed',
       );
 
@@ -333,7 +333,7 @@ describe('UsersController (e2e)', () => {
       const email = `spaces-password-${randomUUID()}@test.local`;
 
       const response = await request(app.getHttpServer())
-        .post('/users')
+        .post('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           email,
@@ -342,7 +342,7 @@ describe('UsersController (e2e)', () => {
         })
         .expect(400);
 
-      expect(response.body.message).toBe(
+      expect(response.body.detail).toBe(
         'Common passwords are not allowed',
       );
 
@@ -355,26 +355,26 @@ describe('UsersController (e2e)', () => {
   });
 
   // --------------------------------------------------
-  // GET /users
+  // GET /api/v1/users
   // --------------------------------------------------
 
-  describe('GET /users', () => {
+  describe('GET /api/v1/users', () => {
     it('should reject requests without a token', async () => {
       await request(app.getHttpServer())
-        .get('/users')
+        .get('/api/v1/users')
         .expect(401);
     });
 
     it('should reject viewer access', async () => {
       await request(app.getHttpServer())
-        .get('/users')
+        .get('/api/v1/users')
         .set('Authorization', `Bearer ${viewerToken}`)
         .expect(403);
     });
 
     it('should allow admin to list users without password hashes', async () => {
       const response = await request(app.getHttpServer())
-        .get('/users')
+        .get('/api/v1/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -393,13 +393,13 @@ describe('UsersController (e2e)', () => {
   });
 
   // --------------------------------------------------
-  // GET /users/:id
+  // GET /api/v1/users/:id
   // --------------------------------------------------
 
-  describe('GET /users/:id', () => {
+  describe('GET /api/v1/users/:id', () => {
     it('should return a user by ID', async () => {
       const response = await request(app.getHttpServer())
-        .get(`/users/${targetUser.id}`)
+        .get(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -412,29 +412,29 @@ describe('UsersController (e2e)', () => {
 
     it('should reject an invalid UUID', async () => {
       await request(app.getHttpServer())
-        .get('/users/invalid-id')
+        .get('/api/v1/users/invalid-id')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(400);
     });
 
     it('should return 404 for a missing user', async () => {
       await request(app.getHttpServer())
-        .get(`/users/${randomUUID()}`)
+        .get(`/api/v1/users/${randomUUID()}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(404);
     });
   });
 
   // --------------------------------------------------
-  // PATCH /users/:id
+  // PATCH /api/v1/users/:id
   // --------------------------------------------------
 
-  describe('PATCH /users/:id', () => {
+  describe('PATCH /api/v1/users/:id', () => {
     it('should update email successfully', async () => {
       const newEmail = `updated-${runId}@qaryati.local`;
 
       const response = await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}`)
+        .patch(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ email: newEmail })
         .expect(200);
@@ -448,7 +448,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject an invalid email', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}`)
+        .patch(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ email: 'not-an-email' })
         .expect(400);
@@ -456,7 +456,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject an email already used by another user', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}`)
+        .patch(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ email: duplicateUser.email })
         .expect(409);
@@ -464,7 +464,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject viewer access', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}`)
+        .patch(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${viewerToken}`)
         .send({
           email: `blocked-${runId}@qaryati.local`,
@@ -474,13 +474,13 @@ describe('UsersController (e2e)', () => {
   });
 
   // --------------------------------------------------
-  // PATCH /users/:id/role
+  // PATCH /api/v1/users/:id/role
   // --------------------------------------------------
 
-  describe('PATCH /users/:id/role', () => {
+  describe('PATCH /api/v1/users/:id/role', () => {
     it('should update user role successfully', async () => {
       const response = await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/role`)
+        .patch(`/api/v1/users/${targetUser.id}/role`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ role: 'editor' })
         .expect(200);
@@ -490,7 +490,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject an invalid role', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/role`)
+        .patch(`/api/v1/users/${targetUser.id}/role`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ role: 'superuser' })
         .expect(400);
@@ -498,7 +498,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject viewer access', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/role`)
+        .patch(`/api/v1/users/${targetUser.id}/role`)
         .set('Authorization', `Bearer ${viewerToken}`)
         .send({ role: 'admin' })
         .expect(403);
@@ -506,13 +506,13 @@ describe('UsersController (e2e)', () => {
   });
 
   // --------------------------------------------------
-  // PATCH /users/:id/status
+  // PATCH /api/v1/users/:id/status
   // --------------------------------------------------
 
-  describe('PATCH /users/:id/status', () => {
+  describe('PATCH /api/v1/users/:id/status', () => {
     it('should deactivate a user successfully', async () => {
       const response = await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/status`)
+        .patch(`/api/v1/users/${targetUser.id}/status`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ isActive: false })
         .expect(200);
@@ -522,7 +522,7 @@ describe('UsersController (e2e)', () => {
 
     it('should activate a user successfully', async () => {
       const response = await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/status`)
+        .patch(`/api/v1/users/${targetUser.id}/status`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ isActive: true })
         .expect(200);
@@ -532,7 +532,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject an invalid status value', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/status`)
+        .patch(`/api/v1/users/${targetUser.id}/status`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ isActive: 'false' })
         .expect(400);
@@ -540,7 +540,7 @@ describe('UsersController (e2e)', () => {
 
     it('should reject viewer access', async () => {
       await request(app.getHttpServer())
-        .patch(`/users/${targetUser.id}/status`)
+        .patch(`/api/v1/users/${targetUser.id}/status`)
         .set('Authorization', `Bearer ${viewerToken}`)
         .send({ isActive: false })
         .expect(403);
@@ -548,25 +548,25 @@ describe('UsersController (e2e)', () => {
   });
 
   // --------------------------------------------------
-  // DELETE /users/:id
+  // DELETE /api/v1/users/:id
   // --------------------------------------------------
 
-  describe('DELETE /users/:id', () => {
+  describe('DELETE /api/v1/users/:id', () => {
     it('should reject viewer access', async () => {
       await request(app.getHttpServer())
-        .delete(`/users/${targetUser.id}`)
+        .delete(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${viewerToken}`)
         .expect(403);
     });
 
     it('should soft delete a user successfully', async () => {
       await request(app.getHttpServer())
-        .delete(`/users/${targetUser.id}`)
+        .delete(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(204);
 
       await request(app.getHttpServer())
-        .get(`/users/${targetUser.id}`)
+        .get(`/api/v1/users/${targetUser.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(404);
     });
