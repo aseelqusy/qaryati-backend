@@ -55,7 +55,10 @@ Measured via `src/database/scripts/explain-villages.ts` against **5,037** active
 | --- | --- | --- | --- | --- |
 | PostGIS `ST_DWithin` Nearby (`10 km` radius) | `idx_villages_location_gist` (GiST) | `4.596 ms` | `126.347 ms` | GiST index scan narrowed 5,037 rows to 322 candidates (`1.57 ms`) before exact distance filter (`188` rows returned) |
 | `pg_trgm` Arabic Fuzzy Search (`'بيرزيت'`) | `idx_villages_normalized_name_trgm` (GIN) | `3.905 ms` | `5.832 ms` | GIN trigram scan narrowed candidates in `3.26 ms` before exact similarity recheck |
+#### Query Plan Evidence (`EXPLAIN ANALYZE`)
+![Villages EXPLAIN ANALYZE — Part 1](performance/screenshots/EXPLAIN-ANALYZE1.png)
 
+![Villages EXPLAIN ANALYZE — Part 2](performance/screenshots/EXPLAIN-ANALYZE2.png)
 ## 5. Automated Testing
 
 | Suite / Command | Result |

@@ -82,6 +82,13 @@ All k6 thresholds failed in the Before run and passed in the After run.
 
 ![Villages After](screenshots/villages-after-with-cache.png)
 
+### High-Concurrency Stress Test (200 VUs, Redis Cached)
+Under `test/k6/villages-stress.js` ramping up to **200 VUs** against 5,035 villages with Redis caching enabled, the service sustained **1,017.7 req/s** (`66,325` total requests) with **0.00% error rate** and `p(95) = 250.01 ms`:
+
+![Villages Stress Test — Summary Part 1](screenshots/k6-villages-stress1.png)
+
+![Villages Stress Test — Summary Part 2](screenshots/k6-villages-stress2.png)
+
 ## 3. Economy: Baseline
 
 Economy has no caching, so no before/after comparison is made.
@@ -99,7 +106,15 @@ Endpoint P95: Economic Activities 61.60 ms, Facilities 37.41 ms.
 
 ## 4. Bottleneck Analysis
 
-**TODO (team):**
+### Uncached Database Profile (`pg_stat_statements`)
+Profiling `villages-stress.js` with caching disabled confirmed that paginated listing + `COUNT(*)` accounted for **76.4%** of total PostgreSQL execution time (`65.7%` list query + `10.7%` count query), while PostGIS `ST_DWithin` (`11.7%`) and `pg_trgm` search (`11.6%`) remained fast due to GiST and GIN indexes:
+
+![pg_stat_statements Uncached Baseline](screenshots/pg-stat-statements-baseline.png)
+
+### Index Verification (`EXPLAIN ANALYZE`)
+![EXPLAIN ANALYZE — Part 1](screenshots/EXPLAIN-ANALYZE1.png)
+
+![EXPLAIN ANALYZE — Part 2](screenshots/EXPLAIN-ANALYZE2.png)
 
 ## 5. Optimization Applied
 
