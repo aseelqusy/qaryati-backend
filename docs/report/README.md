@@ -1,37 +1,36 @@
-# Qaryati Project Report
+# Qaryati Project Documentation
 
-Combined report. Each member writes their own module section; this page is the
-index the team merges into during the week 6 session.
+This folder contains the module reports and technical documentation for the Qaryati backend.
 
-## Module sections
+## Module Reports
 
-| Section                               | Owner        | File                                       | Status      |
-| ------------------------------------- | ------------ | ------------------------------------------ | ----------- |
-| **Authentication, users and audit** | **Member 1** | [security.md](security.md) | **written** |
-| **Villages, names, relations and search** | **Member 2** | [villages.md](villages.md)                 | **written** |
-| Population records and sources        | Member 3     | `population.md`                            | pending     |
-| **History and Heritage**              | **Member 4** | [history-heritage.md](history-heritage.md) | **written** |
-| Geocoding, economy and health         | Member 5     | `integration.md`                           | pending     |
+| Module                                | Owner    | Report                                          |
+| ------------------------------------- | -------- | ----------------------------------------------- |
+| Authentication, Users and Audit       | Member 1 | [Security](security.md)                         |
+| Villages, Names, Relations and Search | Member 2 | [Villages](villages.md)                         |
+| Population Records and Sources        | Member 3 | [Population and Sources](population-sources.md) |
+| History and Heritage                  | Member 4 | [History and Heritage](history-heritage.md)     |
+| Economy and Facilities                | Member 5 | [Economy](economy.md)                           |
+| Geocoding                             | Member 5 | [Geocoding](geocoding.md)                       |
+| Health Checks                         | Member 5 | [Health](health.md)                             |
 
-## Cross-cutting sections
+## Architecture and Database
 
-| Section                                                             | Owner                   | Status                                                                                                                             |
-| ------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture diagram and module map                                 | Team                    | pending                                                                                                                            |
-| ERD collection                                                      | Each member             | partially written (`docs/erd/`)                                                                                                    |
-| API conventions and error format                                    | Team                    | pending                                                                                                                            |
-| Performance report (baseline, bottleneck, optimisation, re-measure) | Members 2, 3 and 5 lead | pending                                                                                                                            |
-| Security decisions | Member 1 | **Written — [Security Report](security.md)** |
-| ADR index                                                           | Each member             | 6 ADRs, 2 written for this delivery (`adr-001`, `adr-002`)                                                                         |
-| Running instructions                                                | Member 5                | pending                                                                                                                            |
-| Apidog project link                                                 | Member 4                | OpenAPI imported into [Qaryati API](https://app.apidog.com/project/1423043). History & Heritage endpoints verified in the project. |
+- [Architecture Decision Records](../adr/)
+- [Database ERDs](../erd/)
 
-## Notes for the merge
+## API Documentation
 
-- Each module section should follow the same shape: scope, endpoints, data model,
-  decisions, tests, known gaps.
-- Keep the performance numbers in one place. The k6 file in this repository is a
-  smoke scenario (1 VU); load and stress results have to come from the team run
-  on the +5,000-village seed.
-- Link, do not duplicate: the ERDs live in `docs/erd/`, the ADRs in `docs/adr/`
-  and the OpenAPI document in `docs/api/openapi.json`.
+- [OpenAPI Specification](../api/openapi.json)
+
+## Testing and Performance
+
+- [k6 Test Report](k6-report.md)
+- [Performance Report](performance/performance-report.md)
+- [Performance Screenshots](performance/screenshots/)
+- [k6 Test Scripts](../../test/k6/)
+- [GitHub Actions](https://github.com/aseelqusy/qaryati-backend/actions)
+
+## Running the Project
+
+See the main [README](../../README.md) for setup, running instructions, and testing.

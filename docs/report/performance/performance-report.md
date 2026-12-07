@@ -116,15 +116,26 @@ Profiling `villages-stress.js` with caching disabled confirmed that paginated li
 
 ![EXPLAIN ANALYZE — Part 2](screenshots/EXPLAIN-ANALYZE2.png)
 
+
 ## 5. Optimization Applied
 
-**TODO (team):**
+Redis caching was used to improve the performance of village read operations and reduce repeated database queries.
 
-## 6. Remaining Work
+After enabling caching:
 
-**TODO (team):**
+- Average response time decreased by 51%.
+- P95 latency decreased by 58%.
+- Throughput increased by 63%.
+- The HTTP error rate remained at 0%.
 
-- [ ] Write-oriented scenario (login in `setup()`, then create/update with the same token)
-- [ ] Bottleneck evidence (section 4 TODO)
-- [ ] Re-run Before/After on the final merged code
-- [ ] Final summary combining all modules
+PostGIS GiST indexes and pg_trgm GIN indexes also support geographic queries and text search.
+
+## 6. Conclusion
+
+The results show that Redis caching improved the performance of the Villages module.
+
+The Economy module also achieved good response times without caching, with a P95 latency of 56.92 ms and no HTTP errors.
+
+The main database bottleneck was the paginated village listing and count queries.
+
+These results were collected before the security hardening changes. Repeating the tests on the final merged version is recommended to confirm the results.
