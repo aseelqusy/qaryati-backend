@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { EntityManager } from 'typeorm';
 import { Repository } from 'typeorm';
 import { GovernorateEntity } from '../entities/governorate.entity';
 import { MunicipalityEntity } from '../entities/municipality.entity';
@@ -35,13 +36,23 @@ export class TypeOrmLookupsRepository implements ILookupsRepository {
 
   createGovernorate(
     data: Partial<GovernorateEntity>,
+    manager?: EntityManager,
   ): Promise<GovernorateEntity> {
-    const entity = this.governorateRepo.create(data);
-    return this.governorateRepo.save(entity);
+    const repo = manager
+      ? manager.getRepository(GovernorateEntity)
+      : this.governorateRepo;
+    const entity = repo.create(data);
+    return repo.save(entity);
   }
 
-  saveGovernorate(entity: GovernorateEntity): Promise<GovernorateEntity> {
-    return this.governorateRepo.save(entity);
+  saveGovernorate(
+    entity: GovernorateEntity,
+    manager?: EntityManager,
+  ): Promise<GovernorateEntity> {
+    const repo = manager
+      ? manager.getRepository(GovernorateEntity)
+      : this.governorateRepo;
+    return repo.save(entity);
   }
 
   findMunicipalities(governorateId?: string): Promise<MunicipalityEntity[]> {
@@ -57,12 +68,22 @@ export class TypeOrmLookupsRepository implements ILookupsRepository {
 
   createMunicipality(
     data: Partial<MunicipalityEntity>,
+    manager?: EntityManager,
   ): Promise<MunicipalityEntity> {
-    const entity = this.municipalityRepo.create(data);
-    return this.municipalityRepo.save(entity);
+    const repo = manager
+      ? manager.getRepository(MunicipalityEntity)
+      : this.municipalityRepo;
+    const entity = repo.create(data);
+    return repo.save(entity);
   }
 
-  saveMunicipality(entity: MunicipalityEntity): Promise<MunicipalityEntity> {
-    return this.municipalityRepo.save(entity);
+  saveMunicipality(
+    entity: MunicipalityEntity,
+    manager?: EntityManager,
+  ): Promise<MunicipalityEntity> {
+    const repo = manager
+      ? manager.getRepository(MunicipalityEntity)
+      : this.municipalityRepo;
+    return repo.save(entity);
   }
 }

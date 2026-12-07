@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { EntityManager } from 'typeorm';
 import { Repository } from 'typeorm';
 import { VillageEntity } from '../entities/village.entity';
 import {
@@ -54,16 +55,31 @@ export class TypeOrmVillageNamesRepository implements IVillageNamesRepository {
     });
   }
 
-  create(data: Partial<VillageNameEntity>): Promise<VillageNameEntity> {
-    const entity = this.nameRepo.create(data);
-    return this.nameRepo.save(entity);
+  create(
+    data: Partial<VillageNameEntity>,
+    manager?: EntityManager,
+  ): Promise<VillageNameEntity> {
+    const repo = manager
+      ? manager.getRepository(VillageNameEntity)
+      : this.nameRepo;
+    const entity = repo.create(data);
+    return repo.save(entity);
   }
 
-  save(entity: VillageNameEntity): Promise<VillageNameEntity> {
-    return this.nameRepo.save(entity);
+  save(
+    entity: VillageNameEntity,
+    manager?: EntityManager,
+  ): Promise<VillageNameEntity> {
+    const repo = manager
+      ? manager.getRepository(VillageNameEntity)
+      : this.nameRepo;
+    return repo.save(entity);
   }
 
-  async delete(id: string): Promise<void> {
-    await this.nameRepo.delete(id);
+  async delete(id: string, manager?: EntityManager): Promise<void> {
+    const repo = manager
+      ? manager.getRepository(VillageNameEntity)
+      : this.nameRepo;
+    await repo.delete(id);
   }
 }

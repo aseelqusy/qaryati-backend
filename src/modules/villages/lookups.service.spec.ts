@@ -1,5 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { DataSource } from 'typeorm';
+import { AuditService } from '../../common/audit/audit-service.port';
+import type { CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import { LookupsService } from './lookups.service';
 import {
   ILookupsRepository,
@@ -11,6 +14,14 @@ import { MunicipalityEntity } from './entities/municipality.entity';
 describe('LookupsService', () => {
   let service: LookupsService;
   let repo: jest.Mocked<ILookupsRepository>;
+  let audit: { record: jest.Mock };
+  let mockManager: Record<string, unknown>;
+
+  const mockActor = {
+    sub: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    email: 'editor@qaryati.test',
+    role: 'editor',
+  } as CurrentUserPayload;
 
   const mockGovernorate: GovernorateEntity = {
     id: '11111111-1111-1111-1111-111111111111',
@@ -44,10 +55,20 @@ describe('LookupsService', () => {
       saveMunicipality: jest.fn(),
     };
 
+    mockManager = {};
+    const mockDataSource = {
+      transaction: jest.fn((cb: (manager: unknown) => Promise<unknown>) =>
+        cb(mockManager),
+      ),
+    };
+    audit = { record: jest.fn().mockResolvedValue(undefined) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LookupsService,
         { provide: LOOKUPS_REPOSITORY, useValue: mockRepo },
+        { provide: DataSource, useValue: mockDataSource },
+        { provide: AuditService, useValue: audit },
       ],
     }).compile();
 
@@ -65,35 +86,53 @@ describe('LookupsService', () => {
   it('throws ConflictException when creating a duplicate governorate', async () => {
     repo.findGovernorateByNames.mockResolvedValue(mockGovernorate);
     await expect(
-      service.createGovernorate({
-        nameAr: 'رام الله والبيرة',
-        nameEn: 'Ramallah and Al-Bireh',
-      }),
+      service.createGovernorate(
+        {
+          nameAr: 'رام الله والبيرة',
+          nameEn: 'Ramallah and Al-Bireh',
+        },
+        mockActor,
+      ),
     ).rejects.toThrow(ConflictException);
   });
 
   it('throws NotFoundException when creating a municipality with unknown governorateId', async () => {
     repo.findGovernorateById.mockResolvedValue(null);
     await expect(
-      service.createMunicipality({
-        governorateId: '99999999-9999-9999-9999-999999999999',
-        nameAr: 'بلدية بيرزيت',
-        nameEn: 'Birzeit Municipality',
-      }),
+      service.createMunicipality(
+        {
+          governorateId: '99999999-9999-9999-9999-999999999999',
+          nameAr: 'بلدية بيرزيت',
+          nameEn: 'Birzeit Municipality',
+        },
+        mockActor,
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('creates a municipality when governorate exists', async () => {
+  it('creates a municipality and records an audit entry when governorate exists', async () => {
     repo.findGovernorateById.mockResolvedValue(mockGovernorate);
     repo.createMunicipality.mockResolvedValue(mockMunicipality);
 
-    const result = await service.createMunicipality({
-      governorateId: mockGovernorate.id,
-      nameAr: 'بلدية بيرزيت',
-      nameEn: 'Birzeit Municipality',
-    });
+    const result = await service.createMunicipality(
+      {
+        governorateId: mockGovernorate.id,
+        nameAr: 'بلدية بيرزيت',
+        nameEn: 'Birzeit Municipality',
+      },
+      mockActor,
+    );
 
     expect(result.id).toBe(mockMunicipality.id);
     expect(result.governorateId).toBe(mockGovernorate.id);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: mockActor.sub,
+        action: 'create',
+        entity: 'municipalities',
+        entityId: mockMunicipality.id,
+      }),
+      mockManager,
+    );
   });
 });

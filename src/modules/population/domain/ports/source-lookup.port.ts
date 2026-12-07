@@ -7,4 +7,6 @@ export interface SourceInfo {
 
 export interface SourceLookupPort {
   findById(sourceId: string): Promise<SourceInfo | null>;
+
+  findByIds?(sourceIds: string[]): Promise<SourceInfo[]>;
 }

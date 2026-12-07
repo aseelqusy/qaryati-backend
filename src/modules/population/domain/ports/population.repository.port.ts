@@ -5,6 +5,11 @@ export const POPULATION_REPOSITORY = Symbol(
 );
 
 export interface PopulationRepositoryPort {
+  findByVillageAndYears?(
+    villageId: string,
+    referenceYears: number[],
+  ): Promise<PopulationRecord[]>;
+
   create(
     record: PopulationRecord,
   ): Promise<PopulationRecord>;
