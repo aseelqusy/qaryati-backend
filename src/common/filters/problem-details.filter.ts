@@ -11,9 +11,7 @@ import { STATUS_CODES } from 'node:http';
 
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(
-    ProblemDetailsFilter.name,
-  );
+  private readonly logger = new Logger(ProblemDetailsFilter.name);
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const context = host.switchToHttp();
@@ -26,6 +24,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
     const title = STATUS_CODES[status] ?? 'Error';
+    const requestId = response.getHeader('x-request-id');
 
     let detail = title;
     let errors: string[] | undefined;
@@ -34,8 +33,19 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       detail = 'An internal server error occurred.';
 
       this.logger.error(
-        `Request failed with HTTP ${status}`,
+        `Request failed with HTTP ${status} | ${request.method} ${request.originalUrl.split('?')[0]} | Request ID: ${requestId ?? 'unknown'}`,
       );
+
+      if (
+        process.env.NODE_ENV === 'development' ||
+        process.env.NODE_ENV === 'test'
+      ) {
+        if (exception instanceof Error) {
+          this.logger.error(exception.message, exception.stack);
+        } else {
+          this.logger.error('Unknown exception occurred');
+        }
+      }
     } else if (exception instanceof HttpException) {
       const exceptionResponse = exception.getResponse();
 
@@ -58,8 +68,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       }
     }
 
-    const requestId = response.getHeader('x-request-id');
-
     const problem = {
       type: 'about:blank',
       title,
@@ -67,16 +75,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       detail,
       instance: request.originalUrl.split('?')[0],
 
-      ...(typeof requestId === 'string'
-        ? { requestId }
-        : {}),
+      ...(typeof requestId === 'string' ? { requestId } : {}),
 
       ...(errors ? { errors } : {}),
     };
 
-    response
-      .status(status)
-      .type('application/problem+json')
-      .json(problem);
+    response.status(status).type('application/problem+json').json(problem);
   }
 }

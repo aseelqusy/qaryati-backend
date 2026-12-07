@@ -14,10 +14,10 @@
 - The login endpoint remains limited to 5 requests/min.
 - Scripts: `test/k6/villages-load.js`, `test/k6/economy-load.js`
 
-| Module | Max VUs | Duration | Endpoints |
-|---|---:|---:|---|
-| Villages | 30 | 45 s | List, Details, Nearby, Search |
-| Economy | 10 | 30 s | Economic Activities, Facilities |
+| Module   | Max VUs | Duration | Endpoints                       |
+| -------- | ------: | -------: | ------------------------------- |
+| Villages |      30 |     45 s | List, Details, Nearby, Search   |
+| Economy  |      10 |     30 s | Economic Activities, Facilities |
 
 The Auth and Security write-oriented benchmark uses a separate
 local test environment, described in Section 7.
@@ -66,19 +66,19 @@ the updated configuration.
 The only difference between the two runs is Redis: stopped
 (Before) vs. running with a warm cache (After).
 
-| Metric | Before (no cache) | After (cache) | Change |
-|---|---:|---:|---|
-| Average response time | 98.93 ms | 48.50 ms | -51% |
-| P95 latency | 254.79 ms | 105.82 ms | -58% |
-| Throughput | 145.53 req/s | 237.21 req/s | +63% |
-| HTTP error rate | 0.00% | 0.00% | - |
+| Metric                | Before (no cache) | After (cache) | Change |
+| --------------------- | ----------------: | ------------: | ------ |
+| Average response time |          98.93 ms |      48.50 ms | -51%   |
+| P95 latency           |         254.79 ms |     105.82 ms | -58%   |
+| Throughput            |      145.53 req/s |  237.21 req/s | +63%   |
+| HTTP error rate       |             0.00% |         0.00% | -      |
 
-| Endpoint P95 | Before | After |
-|---|---:|---:|
-| Villages List | 365.27 ms | 141.61 ms |
-| Nearby Villages | 222.54 ms | 92.69 ms |
-| Village Search | 200.08 ms | 72.89 ms |
-| Village Details | 186.37 ms | 83.21 ms |
+| Endpoint P95    |    Before |     After |
+| --------------- | --------: | --------: |
+| Villages List   | 365.27 ms | 141.61 ms |
+| Nearby Villages | 222.54 ms |  92.69 ms |
+| Village Search  | 200.08 ms |  72.89 ms |
+| Village Details | 186.37 ms |  83.21 ms |
 
 All k6 thresholds failed in the Before run and passed in the After run.
 
@@ -101,12 +101,12 @@ sustained **1,017.7 req/s** (`66,325` total requests) with
 
 Economy has no caching, so no before/after comparison is made.
 
-| Metric | Value |
-|---|---:|
-| Average response time | 27.16 ms |
-| P95 latency | 56.92 ms |
-| Throughput | 48.73 req/s |
-| HTTP error rate | 0.00% |
+| Metric                |       Value |
+| --------------------- | ----------: |
+| Average response time |    27.16 ms |
+| P95 latency           |    56.92 ms |
+| Throughput            | 48.73 req/s |
+| HTTP error rate       |       0.00% |
 
 Endpoint P95: Economic Activities 61.60 ms, Facilities 37.41 ms.
 
@@ -133,18 +133,32 @@ and GIN indexes:
 
 ## 5. Optimization Applied
 
-**TODO (team):**
+Redis caching was used to improve village read operations
+and reduce repeated database queries.
 
-## 6. Remaining Work
+After enabling caching:
 
-**TODO (team):**
+- Average response time decreased by 51%.
+- P95 latency decreased by 58%.
+- Throughput increased by 63%.
+- The HTTP error rate remained at 0%.
 
-- [x] Auth write-oriented scenario completed
-  (login in `setup()`, then concurrent create/update/delete
-  operations using the same token; see Section 7).
-- [ ] Bottleneck evidence (section 4 TODO)
-- [ ] Re-run Before/After on the final merged code
-- [ ] Final summary combining all modules
+PostGIS GiST indexes and pg_trgm GIN indexes also
+support geographic queries and text search.
+
+## 6. Read-heavy Performance Conclusion
+
+Redis caching improved the performance of the Villages module.
+
+The Economy module achieved good response times without
+caching, with a P95 latency of 56.92 ms and no HTTP errors.
+
+The main database bottleneck was the paginated village
+listing and count queries.
+
+These results were collected before the security hardening
+changes. Repeating the tests on the final merged version
+is recommended to confirm the results.
 
 ## 7. Auth & Security: Write-Oriented Performance Test
 
@@ -160,23 +174,23 @@ rates, operation correctness, and audit logging completeness.
 
 ### 7.2 Test Environment
 
-| Configuration | Value |
-|---|---|
-| Test Date | December 7, 2026 |
-| Testing Tool | Grafana k6 v2.4.0 |
-| Test Script | `test/k6/auth-write.js` |
-| Database | PostgreSQL 15 / PostGIS 3.3 |
-| Database Name | `qaryati_test_db` |
-| Application | Local NestJS instance |
-| Base URL | `http://localhost:3000` |
-| NODE_ENV | test |
-| K6_TEST_MODE | true |
-| Cache | Disabled |
-| Virtual Users | 5 |
-| Iterations | 20 |
-| Executor | shared-iterations |
-| Maximum Scenario Duration | 60 seconds |
-| Authentication | Single admin login in setup() |
+| Configuration             | Value                         |
+| ------------------------- | ----------------------------- |
+| Test Date                 | December 7, 2026              |
+| Testing Tool              | Grafana k6 v2.4.0             |
+| Test Script               | `test/k6/auth-write.js`       |
+| Database                  | PostgreSQL 15 / PostGIS 3.3   |
+| Database Name             | `qaryati_test_db`             |
+| Application               | Local NestJS instance         |
+| Base URL                  | `http://localhost:3000`       |
+| NODE_ENV                  | test                          |
+| K6_TEST_MODE              | true                          |
+| Cache                     | Disabled                      |
+| Virtual Users             | 5                             |
+| Iterations                | 20                            |
+| Executor                  | shared-iterations             |
+| Maximum Scenario Duration | 60 seconds                    |
+| Authentication            | Single admin login in setup() |
 
 The benchmark was executed against a dedicated test database
 to avoid modifying the primary application database.
@@ -195,13 +209,13 @@ of authenticated write operations.
 
 Each iteration performs five operations:
 
-| Operation | HTTP Method | Endpoint | Expected Status |
-|---|---|---|---:|
-| Create User | POST | `/api/v1/users` | 201 |
-| Update Email | PATCH | `/api/v1/users/{id}` | 200 |
-| Update Role | PATCH | `/api/v1/users/{id}/role` | 200 |
-| Update Status | PATCH | `/api/v1/users/{id}/status` | 200 |
-| Soft Delete | DELETE | `/api/v1/users/{id}` | 204 |
+| Operation     | HTTP Method | Endpoint                    | Expected Status |
+| ------------- | ----------- | --------------------------- | --------------: |
+| Create User   | POST        | `/api/v1/users`             |             201 |
+| Update Email  | PATCH       | `/api/v1/users/{id}`        |             200 |
+| Update Role   | PATCH       | `/api/v1/users/{id}/role`   |             200 |
+| Update Status | PATCH       | `/api/v1/users/{id}/status` |             200 |
+| Soft Delete   | DELETE      | `/api/v1/users/{id}`        |             204 |
 
 Each iteration uses a unique synthetic user to avoid
 conflicts between concurrent requests.
@@ -222,29 +236,29 @@ during teardown.
 
 ### 7.4 Overall Performance Results
 
-| Metric | Result |
-|---|---:|
-| Virtual Users | 5 |
-| Completed Iterations | 20/20 |
-| Interrupted Iterations | 0 |
-| Total Write Requests | 100 |
-| Total HTTP Requests | 102 |
-| Average Write Latency | 64.93 ms |
-| Minimum Write Latency | 6.68 ms |
-| Median Write Latency | 25.98 ms |
-| Maximum Write Latency | 322.70 ms |
-| Write P95 | 237.35 ms |
-| Write P99 | 258.11 ms |
-| Average HTTP Latency | 65.69 ms |
-| HTTP P95 | 236.91 ms |
-| HTTP P99 | 257.37 ms |
-| Write Throughput | 61.69 req/s |
-| HTTP Throughput | 62.93 req/s |
-| Write Error Rate | 0.00% |
-| HTTP Error Rate | 0.00% |
-| Successful Checks | 243/243 |
-| Failed Checks | 0 |
-| Execution Time | Approximately 1.6 seconds |
+| Metric                 |                    Result |
+| ---------------------- | ------------------------: |
+| Virtual Users          |                         5 |
+| Completed Iterations   |                     20/20 |
+| Interrupted Iterations |                         0 |
+| Total Write Requests   |                       100 |
+| Total HTTP Requests    |                       102 |
+| Average Write Latency  |                  64.93 ms |
+| Minimum Write Latency  |                   6.68 ms |
+| Median Write Latency   |                  25.98 ms |
+| Maximum Write Latency  |                 322.70 ms |
+| Write P95              |                 237.35 ms |
+| Write P99              |                 258.11 ms |
+| Average HTTP Latency   |                  65.69 ms |
+| HTTP P95               |                 236.91 ms |
+| HTTP P99               |                 257.37 ms |
+| Write Throughput       |               61.69 req/s |
+| HTTP Throughput        |               62.93 req/s |
+| Write Error Rate       |                     0.00% |
+| HTTP Error Rate        |                     0.00% |
+| Successful Checks      |                   243/243 |
+| Failed Checks          |                         0 |
+| Execution Time         | Approximately 1.6 seconds |
 
 The benchmark successfully completed all scheduled
 iterations without interrupted iterations or failed
@@ -252,13 +266,13 @@ HTTP requests.
 
 ### 7.5 Per-Endpoint Performance
 
-| Operation | Average | P95 | P99 |
-|---|---:|---:|---:|
-| Create User | 223.84 ms | 260.72 ms | 310.30 ms |
-| Update Email | 30.24 ms | 42.01 ms | 46.35 ms |
-| Update Role | 26.56 ms | 35.49 ms | 48.64 ms |
-| Update Status | 23.66 ms | 31.25 ms | 42.03 ms |
-| Soft Delete | 20.34 ms | 44.69 ms | 45.36 ms |
+| Operation     |   Average |       P95 |       P99 |
+| ------------- | --------: | --------: | --------: |
+| Create User   | 223.84 ms | 260.72 ms | 310.30 ms |
+| Update Email  |  30.24 ms |  42.01 ms |  46.35 ms |
+| Update Role   |  26.56 ms |  35.49 ms |  48.64 ms |
+| Update Status |  23.66 ms |  31.25 ms |  42.03 ms |
+| Soft Delete   |  20.34 ms |  44.69 ms |  45.36 ms |
 
 User creation recorded the highest average response
 time, while soft deletion recorded the lowest average
@@ -269,13 +283,13 @@ response time.
 The following performance thresholds were configured
 in the k6 test script:
 
-| Threshold | Actual Result | Status |
-|---|---:|---|
-| Write P95 below 1000 ms | 237.35 ms | Passed |
-| Write Error Rate = 0% | 0.00% | Passed |
-| HTTP Error Rate = 0% | 0.00% | Passed |
-| Write Request Count = 100 | 100 | Passed |
-| Checks Success Rate = 100% | 100% | Passed |
+| Threshold                  | Actual Result | Status |
+| -------------------------- | ------------: | ------ |
+| Write P95 below 1000 ms    |     237.35 ms | Passed |
+| Write Error Rate = 0%      |         0.00% | Passed |
+| HTTP Error Rate = 0%       |         0.00% | Passed |
+| Write Request Count = 100  |           100 | Passed |
+| Checks Success Rate = 100% |          100% | Passed |
 
 All five configured performance thresholds passed
 successfully.
@@ -324,14 +338,14 @@ ORDER BY a.action;
 
 #### Audit Verification Results
 
-| Audit Action | Expected | Actual | Status |
-|---|---:|---:|---|
-| CREATE_USER | 20 | 20 | Passed |
-| UPDATE_EMAIL | 20 | 20 | Passed |
-| UPDATE_ROLE | 20 | 20 | Passed |
-| UPDATE_STATUS | 20 | 20 | Passed |
-| SOFT_DELETE | 20 | 20 | Passed |
-| **Total** | **100** | **100** | **Passed** |
+| Audit Action  | Expected |  Actual | Status     |
+| ------------- | -------: | ------: | ---------- |
+| CREATE_USER   |       20 |      20 | Passed     |
+| UPDATE_EMAIL  |       20 |      20 | Passed     |
+| UPDATE_ROLE   |       20 |      20 | Passed     |
+| UPDATE_STATUS |       20 |      20 | Passed     |
+| SOFT_DELETE   |       20 |      20 | Passed     |
+| **Total**     |  **100** | **100** | **Passed** |
 
 The database verification confirmed that all 100
 benchmark write operations generated corresponding
