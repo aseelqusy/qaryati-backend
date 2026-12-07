@@ -1,4 +1,4 @@
-# Performance Report: Read-heavy Scenario
+# Performance Report: Read and Write Scenarios
 
 ## 1. Test Environment
 
@@ -18,6 +18,9 @@
 |---|---:|---:|---|
 | Villages | 30 | 45 s | List, Details, Nearby, Search |
 | Economy | 10 | 30 s | Economic Activities, Facilities |
+
+The Auth and Security write-oriented benchmark uses a separate
+local test environment, described in Section 7.
 
 ### Reproducing Performance Tests
 
@@ -53,14 +56,15 @@ Remove-Item Env:NODE_ENV -ErrorAction SilentlyContinue
 
 Performance testing mode must not be enabled in production.
 
-The results below were collected before the security hardening
-changes. The load tests should be repeated on the final merged
-code to verify performance under the updated configuration.
+The read-heavy baseline results in Sections 2 and 3 were collected
+before the security hardening changes. The load tests should be
+repeated on the final merged code to verify performance under
+the updated configuration.
 
 ## 2. Villages: Before / After Caching
 
-The only difference between the two runs is Redis: stopped (Before) vs. running
-with a warm cache (After).
+The only difference between the two runs is Redis: stopped
+(Before) vs. running with a warm cache (After).
 
 | Metric | Before (no cache) | After (cache) | Change |
 |---|---:|---:|---|
@@ -83,7 +87,11 @@ All k6 thresholds failed in the Before run and passed in the After run.
 ![Villages After](screenshots/villages-after-with-cache.png)
 
 ### High-Concurrency Stress Test (200 VUs, Redis Cached)
-Under `test/k6/villages-stress.js` ramping up to **200 VUs** against 5,035 villages with Redis caching enabled, the service sustained **1,017.7 req/s** (`66,325` total requests) with **0.00% error rate** and `p(95) = 250.01 ms`:
+
+Under `test/k6/villages-stress.js` ramping up to **200 VUs**
+against 5,035 villages with Redis caching enabled, the service
+sustained **1,017.7 req/s** (`66,325` total requests) with
+**0.00% error rate** and `p(95) = 250.01 ms`:
 
 ![Villages Stress Test — Summary Part 1](screenshots/k6-villages-stress1.png)
 
@@ -107,11 +115,18 @@ Endpoint P95: Economic Activities 61.60 ms, Facilities 37.41 ms.
 ## 4. Bottleneck Analysis
 
 ### Uncached Database Profile (`pg_stat_statements`)
-Profiling `villages-stress.js` with caching disabled confirmed that paginated listing + `COUNT(*)` accounted for **76.4%** of total PostgreSQL execution time (`65.7%` list query + `10.7%` count query), while PostGIS `ST_DWithin` (`11.7%`) and `pg_trgm` search (`11.6%`) remained fast due to GiST and GIN indexes:
+
+Profiling `villages-stress.js` with caching disabled confirmed
+that paginated listing + `COUNT(*)` accounted for **76.4%**
+of total PostgreSQL execution time (`65.7%` list query +
+`10.7%` count query), while PostGIS `ST_DWithin` (`11.7%`)
+and `pg_trgm` search (`11.6%`) remained fast due to GiST
+and GIN indexes:
 
 ![pg_stat_statements Uncached Baseline](screenshots/pg-stat-statements-baseline.png)
 
 ### Index Verification (`EXPLAIN ANALYZE`)
+
 ![EXPLAIN ANALYZE — Part 1](screenshots/EXPLAIN-ANALYZE1.png)
 
 ![EXPLAIN ANALYZE — Part 2](screenshots/EXPLAIN-ANALYZE2.png)
@@ -124,7 +139,283 @@ Profiling `villages-stress.js` with caching disabled confirmed that paginated li
 
 **TODO (team):**
 
-- [ ] Write-oriented scenario (login in `setup()`, then create/update with the same token)
+- [x] Auth write-oriented scenario completed
+  (login in `setup()`, then concurrent create/update/delete
+  operations using the same token; see Section 7).
 - [ ] Bottleneck evidence (section 4 TODO)
 - [ ] Re-run Before/After on the final merged code
 - [ ] Final summary combining all modules
+
+## 7. Auth & Security: Write-Oriented Performance Test
+
+### 7.1 Test Objective
+
+The objective of this benchmark is to evaluate the performance
+of authenticated write operations in the Users module under
+concurrent requests, while verifying successful user management
+operations and audit record generation.
+
+The benchmark measures response latency, throughput, error
+rates, operation correctness, and audit logging completeness.
+
+### 7.2 Test Environment
+
+| Configuration | Value |
+|---|---|
+| Test Date | December 7, 2026 |
+| Testing Tool | Grafana k6 v2.4.0 |
+| Test Script | `test/k6/auth-write.js` |
+| Database | PostgreSQL 15 / PostGIS 3.3 |
+| Database Name | `qaryati_test_db` |
+| Application | Local NestJS instance |
+| Base URL | `http://localhost:3000` |
+| NODE_ENV | test |
+| K6_TEST_MODE | true |
+| Cache | Disabled |
+| Virtual Users | 5 |
+| Iterations | 20 |
+| Executor | shared-iterations |
+| Maximum Scenario Duration | 60 seconds |
+| Authentication | Single admin login in setup() |
+
+The benchmark was executed against a dedicated test database
+to avoid modifying the primary application database.
+
+Performance testing mode was enabled explicitly, increasing
+the global rate limit to 25,000 requests per minute while
+preserving the login-specific limit of 5 requests per minute.
+
+### 7.3 Test Scenario
+
+The administrator logs in once during `setup()`.
+
+The same access token is reused throughout the benchmark
+to avoid repeated login requests and isolate the performance
+of authenticated write operations.
+
+Each iteration performs five operations:
+
+| Operation | HTTP Method | Endpoint | Expected Status |
+|---|---|---|---:|
+| Create User | POST | `/api/v1/users` | 201 |
+| Update Email | PATCH | `/api/v1/users/{id}` | 200 |
+| Update Role | PATCH | `/api/v1/users/{id}/role` | 200 |
+| Update Status | PATCH | `/api/v1/users/{id}/status` | 200 |
+| Soft Delete | DELETE | `/api/v1/users/{id}` | 204 |
+
+Each iteration uses a unique synthetic user to avoid
+conflicts between concurrent requests.
+
+The benchmark performs:
+
+- 20 user creation operations.
+- 20 email update operations.
+- 20 role update operations.
+- 20 status update operations.
+- 20 soft deletion operations.
+
+This results in 100 write requests and two additional
+authentication requests for login and logout.
+
+The refresh token obtained during setup is revoked
+during teardown.
+
+### 7.4 Overall Performance Results
+
+| Metric | Result |
+|---|---:|
+| Virtual Users | 5 |
+| Completed Iterations | 20/20 |
+| Interrupted Iterations | 0 |
+| Total Write Requests | 100 |
+| Total HTTP Requests | 102 |
+| Average Write Latency | 64.93 ms |
+| Minimum Write Latency | 6.68 ms |
+| Median Write Latency | 25.98 ms |
+| Maximum Write Latency | 322.70 ms |
+| Write P95 | 237.35 ms |
+| Write P99 | 258.11 ms |
+| Average HTTP Latency | 65.69 ms |
+| HTTP P95 | 236.91 ms |
+| HTTP P99 | 257.37 ms |
+| Write Throughput | 61.69 req/s |
+| HTTP Throughput | 62.93 req/s |
+| Write Error Rate | 0.00% |
+| HTTP Error Rate | 0.00% |
+| Successful Checks | 243/243 |
+| Failed Checks | 0 |
+| Execution Time | Approximately 1.6 seconds |
+
+The benchmark successfully completed all scheduled
+iterations without interrupted iterations or failed
+HTTP requests.
+
+### 7.5 Per-Endpoint Performance
+
+| Operation | Average | P95 | P99 |
+|---|---:|---:|---:|
+| Create User | 223.84 ms | 260.72 ms | 310.30 ms |
+| Update Email | 30.24 ms | 42.01 ms | 46.35 ms |
+| Update Role | 26.56 ms | 35.49 ms | 48.64 ms |
+| Update Status | 23.66 ms | 31.25 ms | 42.03 ms |
+| Soft Delete | 20.34 ms | 44.69 ms | 45.36 ms |
+
+User creation recorded the highest average response
+time, while soft deletion recorded the lowest average
+response time.
+
+### 7.6 Threshold Verification
+
+The following performance thresholds were configured
+in the k6 test script:
+
+| Threshold | Actual Result | Status |
+|---|---:|---|
+| Write P95 below 1000 ms | 237.35 ms | Passed |
+| Write Error Rate = 0% | 0.00% | Passed |
+| HTTP Error Rate = 0% | 0.00% | Passed |
+| Write Request Count = 100 | 100 | Passed |
+| Checks Success Rate = 100% | 100% | Passed |
+
+All five configured performance thresholds passed
+successfully.
+
+The test also verified:
+
+- Successful administrator authentication.
+- Successful user creation.
+- Correct user email and role after creation.
+- No exposure of passwords or password hashes
+  in user creation responses.
+- Successful email updates.
+- Successful role updates.
+- Successful account deactivation.
+- Successful soft deletion.
+- Successful administrator logout.
+
+#### Threshold Verification Evidence
+
+![Auth Write Threshold Verification](screenshots/auth-write-results1.jpeg)
+
+#### Detailed Performance Results
+
+![Auth Write Detailed Performance Results](screenshots/auth-write-results2.jpeg)
+
+### 7.7 Audit Log Verification
+
+After completing the benchmark, database queries were
+executed to verify that the write operations generated
+corresponding audit records for the 20 synthetic
+benchmark users.
+
+The following query was used to verify the audit records:
+
+```sql
+SELECT
+    a.action,
+    COUNT(*)
+FROM audit_logs a
+JOIN users u ON a.entity_id = u.id
+WHERE a.entity = 'users'
+  AND u.email LIKE 'auth-write-%@example.test'
+GROUP BY a.action
+ORDER BY a.action;
+```
+
+#### Audit Verification Results
+
+| Audit Action | Expected | Actual | Status |
+|---|---:|---:|---|
+| CREATE_USER | 20 | 20 | Passed |
+| UPDATE_EMAIL | 20 | 20 | Passed |
+| UPDATE_ROLE | 20 | 20 | Passed |
+| UPDATE_STATUS | 20 | 20 | Passed |
+| SOFT_DELETE | 20 | 20 | Passed |
+| **Total** | **100** | **100** | **Passed** |
+
+The database verification confirmed that all 100
+benchmark write operations generated corresponding
+audit records.
+
+No missing audit records were observed for the
+benchmark users.
+
+#### Audit Verification Evidence
+
+![Auth Write Audit Verification](screenshots/auth-write-audit.jpeg)
+
+### 7.8 Performance and Bottleneck Analysis
+
+User creation was the most expensive write operation,
+with an average response time of 223.84 ms and a P95
+latency of 260.72 ms.
+
+Argon2id password hashing is a likely contributor
+to this latency because password hashing is intentionally
+computationally expensive. Database insertion and audit
+record generation may also contribute to the operation's
+execution time.
+
+Additional profiling is required to confirm the exact
+contribution of each component.
+
+The remaining write operations achieved average
+response times below 31 ms.
+
+The overall write P95 latency was 237.35 ms, which
+is approximately 76.27% below the configured
+1000 ms threshold.
+
+The benchmark demonstrated successful concurrent
+user management operations while preserving
+authenticated access and audit logging.
+
+### 7.9 Security and Performance Considerations
+
+The following measures were maintained during
+performance testing:
+
+- Password hashing remained enabled.
+- JWT authentication remained enabled.
+- Role-based access control remained enabled.
+- Audit logging remained enabled.
+- Login-specific rate limiting remained enabled.
+- Synthetic users were isolated in a test database.
+- The administrator logged in once during setup.
+- The benchmark refresh token was revoked during
+  teardown.
+
+Security mechanisms were not removed to achieve
+better performance results.
+
+The increased global rate limit was enabled only
+through K6_TEST_MODE in the test environment.
+
+### 7.10 Conclusion
+
+The Auth and Security write-oriented benchmark
+successfully completed all 20 iterations and
+100 write operations.
+
+Key findings:
+
+- 100 successful write requests.
+- 102 successful HTTP requests.
+- 243 out of 243 successful checks.
+- 0.00% HTTP error rate.
+- 0.00% write error rate.
+- 64.93 ms average write latency.
+- 237.35 ms write P95 latency.
+- 258.11 ms write P99 latency.
+- 61.69 write requests per second.
+- 100 out of 100 corresponding audit records.
+- All five performance thresholds passed.
+
+The results demonstrate successful authenticated
+write operations under the tested concurrent workload,
+with complete observed audit record coverage.
+
+This benchmark represents a short write-oriented
+workload using five concurrent virtual users.
+It does not establish sustained production capacity
+or maximum system throughput.
