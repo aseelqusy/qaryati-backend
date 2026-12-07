@@ -3,6 +3,8 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { VillageMapper } from './mappers/villages.mapper';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { AuditService } from '../../common/audit/audit-service.port';
 import type { RedisCacheService } from '../../common/cache/redis-cache.service';
@@ -13,6 +15,7 @@ import type {
   RawVillageSearchRow,
 } from './repositories/villages.repository.interface';
 import { VillagesService } from './villages.service';
+import { Point } from 'geojson';
 
 describe('VillagesService', () => {
   let service: VillagesService;
@@ -82,6 +85,9 @@ describe('VillagesService', () => {
       softDelete: softDeleteMock,
       findNearby: findNearbyMock,
       searchByNormalizedName: searchByNormalizedNameMock,
+      saveLocationIfEmpty: function (id: string, expectedVersion: number, location: Point, manager?: EntityManager): Promise<VillageEntity | null> {
+        throw new Error('Function not implemented.');
+      }
     };
 
     const dataSource = {
@@ -103,7 +109,17 @@ describe('VillagesService', () => {
       bumpNamespaceVersion: cacheBumpVersionMock,
     } as unknown as RedisCacheService;
 
-    service = new VillagesService(villagesRepo, dataSource, audit, cache);
+    const villageMapper = new VillageMapper(
+  new ConfigService({ API_BASE_URL: 'http://localhost:3000' }),
+);
+
+service = new VillagesService(
+  villagesRepo,
+  dataSource,
+  audit,
+  cache,
+  villageMapper,
+);
   });
 
   describe('findAll', () => {
