@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull, Not } from 'typeorm';
+import { Repository, IsNull, Not, In } from 'typeorm';
 
 import { PopulationRecord } from '../../domain/entities/population-record.entity';
 
@@ -78,6 +78,27 @@ export class TypeOrmPopulationRepository
         deletedAt: IsNull(),
       },
       order: {
+        updatedAt: 'DESC',
+      },
+    });
+
+    return entities.map((entity) =>
+      PopulationMapper.toDomain(entity),
+    );
+  }
+
+  async findByVillageAndYears(
+    villageId: string,
+    referenceYears: number[],
+  ): Promise<PopulationRecord[]> {
+    const entities = await this.repository.find({
+      where: {
+        villageId,
+        referenceYear: In(referenceYears),
+        deletedAt: IsNull(),
+      },
+      order: {
+        referenceYear: 'ASC',
         updatedAt: 'DESC',
       },
     });

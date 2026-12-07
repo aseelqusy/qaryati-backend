@@ -35,12 +35,24 @@ export class PopulationJumpWarningService {
       referenceYear + 1,
     ];
 
+    const batchedRecords =
+      repository.findByVillageAndYears
+        ? await repository.findByVillageAndYears(
+            villageId,
+            years,
+          )
+        : undefined;
+
     for (const year of years) {
-      const records =
-        await repository.findByVillageAndYear(
-          villageId,
-          year,
-        );
+      const records = batchedRecords
+        ? batchedRecords.filter(
+            (record) =>
+              record.toPrimitives().referenceYear === year,
+          )
+        : await repository.findByVillageAndYear(
+            villageId,
+            year,
+          );
 
       const candidates: PopulationCandidate[] = [];
 
