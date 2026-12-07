@@ -19,10 +19,10 @@ of modules with explicit boundaries, one database, and one transaction manager.
 
 Inside the monolith, apply **two architecture styles under one documented rule**:
 
-| Style | Modules | Rationale |
-|---|---|---|
-| Full hexagonal (`domain` / `application` / `infrastructure` / `presentation`) | `auth`, `population`, `geocoding` | Real business rules, external providers, unit tests that must run without a database, providers that may be swapped |
-| Clean layered (`controller` -> `service` -> repository interface -> TypeORM implementation) | `villages`, `sources`, `history`, `heritage`, `economy`, `users`, `audit`, `health` | Mostly CRUD; a repository interface is enough to isolate infrastructure |
+| Style                                                                                       | Modules                                                                                           | Rationale                                                                                                           |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Full hexagonal (`domain` / `application` / `infrastructure` / `presentation`)               | `auth`, `population`                                                                              | Real business rules, external providers, unit tests that must run without a database, providers that may be swapped |
+| Clean layered (`controller` -> `service` -> repository interface -> TypeORM implementation) | `villages`, `sources`, `history`, `heritage`, `economy`, `users`, `audit`, `health` , `geocoding` | Mostly CRUD; a repository interface is enough to isolate infrastructure                                             |
 
 Consistency rule: the table above is part of the architecture contract. A module
 does not silently switch styles; changing a module's style requires a new ADR.
