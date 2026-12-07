@@ -1,4 +1,3 @@
-
 # Qaryati — Auth & Security Module
 
 - Owner: Member 1
@@ -131,12 +130,12 @@ The system uses JWT authentication and role-based access control.
 
 Supported roles:
 
-| Role | Description |
-| --- | --- |
-| viewer | Read access to permitted resources |
-| editor | Editing access to permitted resources |
-| verifier | Verification and authorized audit access |
-| admin | Administrative access and user management |
+| Role     | Description                               |
+| -------- | ----------------------------------------- |
+| viewer   | Read access to permitted resources        |
+| editor   | Editing access to permitted resources     |
+| verifier | Verification and authorized audit access  |
+| admin    | Administrative access and user management |
 
 Permissions are enforced according to each endpoint's role requirements.
 
@@ -159,15 +158,15 @@ Public self-registration is not provided.
 
 All user-management endpoints require the admin role.
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/api/v1/users` | Create a user |
-| GET | `/api/v1/users` | List users |
-| GET | `/api/v1/users/:id` | Retrieve a user |
-| PATCH | `/api/v1/users/:id` | Update email |
-| PATCH | `/api/v1/users/:id/role` | Update role |
-| PATCH | `/api/v1/users/:id/status` | Activate or deactivate |
-| DELETE | `/api/v1/users/:id` | Soft-delete a user |
+| Method | Endpoint                   | Description            |
+| ------ | -------------------------- | ---------------------- |
+| POST   | `/api/v1/users`            | Create a user          |
+| GET    | `/api/v1/users`            | List users             |
+| GET    | `/api/v1/users/:id`        | Retrieve a user        |
+| PATCH  | `/api/v1/users/:id`        | Update email           |
+| PATCH  | `/api/v1/users/:id/role`   | Update role            |
+| PATCH  | `/api/v1/users/:id/status` | Activate or deactivate |
+| DELETE | `/api/v1/users/:id`        | Soft-delete a user     |
 
 ### Create User
 
@@ -300,10 +299,10 @@ The request ID is returned through the `x-request-id` response header and propag
 
 ### Rate Limiting
 
-| Scope | Limit |
-| --- | --- |
+| Scope  | Limit                   |
+| ------ | ----------------------- |
 | Global | 100 requests per minute |
-| Login | 5 requests per minute |
+| Login  | 5 requests per minute   |
 
 Exceeding the configured limit returns HTTP 429 Too Many Requests.
 
@@ -351,12 +350,12 @@ Remove-Variable secure
 
 The seed creates four development accounts:
 
-| Email | Role |
-| --- | --- |
-| admin@example.com | admin |
-| editor@example.com | editor |
+| Email                | Role     |
+| -------------------- | -------- |
+| admin@example.com    | admin    |
+| editor@example.com   | editor   |
 | verifier@example.com | verifier |
-| viewer@example.com | viewer |
+| viewer@example.com   | viewer   |
 
 The supplied seed password must contain between 12 and 128 characters.
 
@@ -417,25 +416,37 @@ npm.cmd test -- --runInBand password-policy.spec.ts
 
 ### Project Unit and Integration Tests
 
+Ensure that the dedicated test database exists and that all required
+database migrations have been applied before running the tests.
+
 ```powershell
 $env:DB_NAME="qaryati_test_db"
+$env:API_BASE_URL="http://localhost:3000"
+$env:NODE_ENV="test"
 
 npm.cmd test -- --runInBand
 
 Remove-Item Env:DB_NAME
+Remove-Item Env:API_BASE_URL
+Remove-Item Env:NODE_ENV
 ```
 
 ### E2E Tests
 
 ```powershell
 $env:DB_NAME="qaryati_test_db"
+$env:API_BASE_URL="http://localhost:3000"
+$env:NODE_ENV="test"
 
 npm.cmd run test:e2e -- --runInBand
 
 Remove-Item Env:DB_NAME
+Remove-Item Env:API_BASE_URL
+Remove-Item Env:NODE_ENV
 ```
 
-Database-writing tests must use `qaryati_test_db` rather than the main application database.
+Database-writing tests must use `qaryati_test_db` rather than the main
+application database.
 
 ### k6 Authentication Smoke Test
 
@@ -468,7 +479,7 @@ Detailed test and benchmark results are maintained in the [Security Report](repo
 
 ## 10. API Documentation
 
-Swagger UI:
+Local Swagger UI:
 
 `http://localhost:3000/api/docs`
 
@@ -482,11 +493,21 @@ OpenAPI specification:
 
 [openapi.json](api/openapi.json)
 
-Shared Apidog project:
+Public API documentation:
 
-[Qaryati API](https://app.apidog.com/project/1423043)
+[Qaryati Public API Documentation](https://yptb12daqs.apidog.io/)
 
-The Authentication, Users and Audit endpoints are documented in Swagger and Apidog.
+Shared Apidog workspace:
+
+[Qaryati API Workspace](https://app.apidog.com/project/1423043)
+
+Authentication, Users and Audit endpoints are documented under
+the `/api/v1` prefix.
+
+The exported project-wide OpenAPI specification contains 47 paths
+and 76 API operations. The public Apidog link was accessible during
+the review; publication of the latest exported specification remains
+to be confirmed.
 
 ## 11. Dependency Security & Known Limitations
 
@@ -497,17 +518,31 @@ npm.cmd audit --omit=dev
 npm.cmd audit
 ```
 
-Known dependency vulnerabilities remain unresolved.
+Dependency vulnerabilities were identified during the initial
+security review.
 
-Automatic dependency updates were deferred pending coordinated team review and regression testing.
+Automatic dependency updates were deferred pending coordinated
+team review and regression testing.
 
-The application should not be considered production-ready until the reported vulnerabilities have been addressed.
+Resolution of these findings has not been independently verified
+during the final documentation review.
 
-Authentication, Users and Audit routes currently retain their original unversioned paths for compatibility with integrated tests and existing clients.
+The application should not be considered production-ready until
+the reported vulnerabilities have been reviewed and addressed.
 
-Standardization under `/api/v1` is deferred to a coordinated team update.
+### API Versioning
 
-Additional production-hardening recommendations are documented in the Security Report.
+Authentication, Users and Audit routes have been standardized
+under `/api/v1`:
+
+- `/api/v1/auth`
+- `/api/v1/users`
+- `/api/v1/audit-logs`
+
+The previously identified API versioning limitation has been resolved.
+
+Additional production-hardening recommendations are documented
+in the [Security Report](report/security.md).
 
 ## 12. Related Documentation
 
@@ -517,7 +552,7 @@ Additional production-hardening recommendations are documented in the Security R
 - [ADR 5 — Transactional Audit Logging](adr/adr-005-audit-transaction.md)
 - [OpenAPI Specification](api/openapi.json)
 
-## Rate Limiting and Performance Testing
+## 13. Rate Limiting and Performance Testing
 
 - Default rate limit: 100 requests per minute.
 - Login rate limit: 5 requests per minute.
@@ -528,20 +563,19 @@ Additional production-hardening recommendations are documented in the Security R
 
 ### Verification Results — December 5, 2026
 
-| Test | Result |
-|---|---|
-| Rate Limiting Unit Tests | 8/8 passed |
-| Login Rate Limit E2E | 1/1 passed |
-| k6 Auth Smoke Checks | 18/18 passed |
-| HTTP Requests | 11 |
-| Failed Requests | 0% |
-| Average Response Time | 27.77 ms |
-| p95 Response Time | 97.69 ms |
+| Test                     | Result       |
+| ------------------------ | ------------ |
+| Rate Limiting Unit Tests | 8/8 passed   |
+| Login Rate Limit E2E     | 1/1 passed   |
+| k6 Auth Smoke Checks     | 18/18 passed |
+| HTTP Requests            | 11           |
+| Failed Requests          | 0%           |
+| Average Response Time    | 27.77 ms     |
+| p95 Response Time        | 97.69 ms     |
 
 The smoke test used one virtual user and one iteration. These results verify functional correctness and basic response times, not maximum system capacity.
 
-
-## Unified Error Format (RFC 9457)
+## 14. Unified Error Format (RFC 9457)
 
 All application modules use a centralized exception filter
 to return consistent HTTP error responses.
@@ -572,22 +606,30 @@ Content-Type: `application/problem+json`
 - Request IDs support log correlation when available.
 - Swagger and OpenAPI use a shared ProblemDetailsDto schema
   for documented HTTP error responses.
+- Server-side exception logging includes the HTTP method,
+  request path and request ID for troubleshooting.
+- Additional exception details are logged in development
+  and test environments, while production error responses
+  remain generic. Development and test logs must be handled securely
+  because exception details may contain sensitive information.
 
-### Verification Results
+### Initial Verification Results
 
-| Test | Result |
-|---|---|
-| Problem Details Unit Tests | 10/10 passed |
-| Problem Details E2E Tests | 5/5 passed |
-| Existing Project E2E Tests | 53/53 passed |
-| Build | Passed |
-| OpenAPI Export | Passed |
-| OpenAPI Schema Verification | Passed |
+| Test                        | Result       |
+| --------------------------- | ------------ |
+| Problem Details Unit Tests  | 10/10 passed |
+| Problem Details E2E Tests   | 5/5 passed   |
+| Existing Project E2E Tests  | 53/53 passed |
+| Build                       | Passed       |
+| OpenAPI Export              | Passed       |
+| OpenAPI Schema Verification | Passed       |
 
 Reference: https://www.rfc-editor.org/rfc/rfc9457.html
 
+Following the final integration merge (commit `571e306`),
+all 10 Problem Details unit tests passed again.
 
-## Secrets and Configuration Security
+## 15. Secrets and Configuration Security
 
 ### Security Measures
 
@@ -605,15 +647,15 @@ Reference: https://www.rfc-editor.org/rfc/rfc9457.html
 
 ### Verification Results
 
-| Check | Result |
-|---|---|
-| Environment Validation Unit Tests | 26/26 passed |
-| Application Build | Passed |
-| OpenAPI Export | Passed |
-| Database Migrations | 18/18 applied |
-| Docker Compose Configuration | Passed |
-| Git Ignore Verification | Passed |
-| Environment File Tracking | Passed |
+| Check                             | Result        |
+| --------------------------------- | ------------- |
+| Environment Validation Unit Tests | 26/26 passed  |
+| Application Build                 | Passed        |
+| OpenAPI Export                    | Passed        |
+| Database Migrations               | 18/18 applied |
+| Docker Compose Configuration      | Passed        |
+| Git Ignore Verification           | Passed        |
+| Environment File Tracking         | Passed        |
 
 ### Deployment Requirements
 
@@ -624,50 +666,96 @@ Reference: https://www.rfc-editor.org/rfc/rfc9457.html
 - Review Git history for previously committed secrets.
 - Disable K6_TEST_MODE in production.
 
-## Final Regression Testing
+## 16. Final Regression Testing
 
-| Test Category | Passed | Failed | Total |
-|---|---:|---:|---:|
-| Unit & Integration | 427 | 4 | 431 |
-| End-to-End | 58 | 0 | 58 |
-| Total | 485 | 4 | 489 |
+### Initial Regression Results
 
-Overall success rate: 99.18%
+| Test Category      | Passed | Failed | Total |
+| ------------------ | -----: | -----: | ----: |
+| Unit & Integration |    427 |      4 |   431 |
+| End-to-End         |     58 |      0 |    58 |
+| Total              |    485 |      4 |   489 |
 
-All Auth and Security tests passed.
+The initial regression run identified four VillagesService unit
+test failures caused by missing VillageMapper test configuration.
 
-Known outstanding issue:
-Four existing VillagesService unit tests fail because
-villageMapper is undefined in the test execution.
+The four failures were no longer present in the subsequent regression run.
 
-Affected tests:
-- findAll
-- findById
-- create
-- update
+### Subsequent Regression Results
 
-All seven E2E test suites passed.
-Application build completed successfully.
+| Test Category      | Passed | Failed | Total |
+| ------------------ | -----: | -----: | ----: |
+| Unit & Integration |    431 |      0 |   431 |
+| End-to-End         |     58 |      0 |    58 |
+| Total              |    489 |      0 |   489 |
 
-## Docker and CI Verification
+Success rate: 100%.
+
+All 43 unit and integration test suites and all seven E2E
+test suites passed.
+
+### Final Post-Merge Verification — December 7, 2026
+
+Commit: `571e306`
+
+| Verification          | Result       |
+| --------------------- | ------------ |
+| Application Build     | Passed       |
+| Population Tests      | 81/81 passed |
+| Problem Details Tests | 10/10 passed |
+| Targeted Test Suites  | 7/7 passed   |
+| Total Targeted Tests  | 91/91 passed |
+| GitHub Actions CI     | Passed       |
+
+The targeted tests were executed after the final population
+optimization merge.
+
+The earlier project-wide regression results are retained as
+historical evidence and are not presented as a new full
+local regression run.
+
+The final integrated revision was additionally verified through
+the GitHub Actions CI workflow.
+
+## 17. Docker and CI Verification
+
+Final verification date: December 7, 2026.
 
 - Docker image built successfully using Node.js 24.
 - Production dependencies installed successfully.
 - Environment files excluded from Docker build context.
-- Application started successfully in production mode.
-- Health endpoints returned successful responses.
-- Database connectivity verified.
-- GitHub Actions CI workflow added.
+- Application container started successfully.
+- PostgreSQL 16 with PostGIS 3.4 was running and healthy.
+- Redis was running and healthy.
+- Application readiness and database connectivity were verified.
+- GitHub Actions CI completed successfully after the final
+  integration merge.
 
-| Verification | Result |
-|---|---|
-| Docker Build | Passed |
-| Container Startup | Passed |
-| Health Live | Passed |
-| Health Ready | Passed |
-| Docker Compose Configuration | Passed |
-| GitHub Actions Execution | Pending push |
-| Full PostgreSQL 16 Compose Deployment | Pending |
+| Verification                  | Result      |
+| ----------------------------- | ----------- |
+| Docker Build                  | Passed      |
+| Container Startup             | Passed      |
+| PostgreSQL / PostGIS          | Healthy     |
+| Redis                         | Healthy     |
+| Health Readiness              | HTTP 200 OK |
+| Database Connectivity         | Up          |
+| Database Health Response Time | 2 ms        |
+| Docker Compose Deployment     | Passed      |
+| GitHub Actions Execution      | Passed      |
 
-Known CI blocker:
-Four existing VillagesService unit tests require correction.
+### Final CI Evidence
+
+- Branch: `dev`
+- Commit: `571e306`
+- Workflow: CI #19
+- Trigger: Merge of Pull Request #31
+- Status: Successful
+- Duration: 1 minute and 59 seconds
+
+[GitHub Actions](https://github.com/aseelqusy/qaryati-backend/actions)
+
+The previously reported VillagesService test blocker has been
+resolved.
+
+The final Docker rebuild and readiness check were completed using
+the existing Compose project, without repeating the seed process.
